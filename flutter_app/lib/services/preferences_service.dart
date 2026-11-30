@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../constants.dart';
 import 'dashboard_url_resolver.dart';
 
 class PreferencesService {
@@ -22,14 +23,12 @@ class PreferencesService {
   static const _keyNodeMainSessionKey = 'node_main_session_key';
   static const _keyNodeGatewayHost = 'node_gateway_host';
   static const _keyNodeGatewayPort = 'node_gateway_port';
+  static const _keyLocalGatewayPort = 'local_gateway_port';
   static const _keyNodePublicKey = 'node_ed25519_public';
   static const _keyNodeGatewayToken = 'node_gateway_token';
   static const _keyLastAppVersion = 'last_app_version';
   static const _keyQqbotAppId = 'qqbot_app_id';
   static const _keyQqbotAppSecret = 'qqbot_app_secret';
-  static const _keyLocalModelMaxCpuCores = 'local_model_max_cpu_cores';
-  static const _keyLocalModelMemoryLimitMiB = 'local_model_memory_limit_mib';
-  static const _keyLocalModelPerformanceMode = 'local_model_performance_mode';
   static const _keyShowPrereleaseVersions = 'show_prerelease_versions';
   static const _keyBundledRuntimeAgreementVersion =
       'bundled_runtime_agreement_version';
@@ -231,39 +230,6 @@ class PreferencesService {
     }
   }
 
-  int get localModelMaxCpuCores =>
-      (_prefs.getInt(_keyLocalModelMaxCpuCores) ?? 0).clamp(0, 128);
-  set localModelMaxCpuCores(int value) {
-    final normalized = value.clamp(0, 128);
-    if (normalized <= 0) {
-      _prefs.remove(_keyLocalModelMaxCpuCores);
-    } else {
-      _prefs.setInt(_keyLocalModelMaxCpuCores, normalized);
-    }
-  }
-
-  int get localModelMemoryLimitMiB =>
-      (_prefs.getInt(_keyLocalModelMemoryLimitMiB) ?? 0).clamp(0, 262144);
-  set localModelMemoryLimitMiB(int value) {
-    final normalized = value.clamp(0, 262144);
-    if (normalized <= 0) {
-      _prefs.remove(_keyLocalModelMemoryLimitMiB);
-    } else {
-      _prefs.setInt(_keyLocalModelMemoryLimitMiB, normalized);
-    }
-  }
-
-  String get localModelPerformanceMode =>
-      _prefs.getString(_keyLocalModelPerformanceMode) ?? 'balanced';
-  set localModelPerformanceMode(String value) {
-    final normalized = value.trim();
-    if (normalized.isEmpty || normalized == 'balanced') {
-      _prefs.remove(_keyLocalModelPerformanceMode);
-    } else {
-      _prefs.setString(_keyLocalModelPerformanceMode, normalized);
-    }
-  }
-
   int? get nodeGatewayPort {
     final val = _prefs.getInt(_keyNodeGatewayPort);
     return val;
@@ -274,6 +240,24 @@ class PreferencesService {
       _prefs.setInt(_keyNodeGatewayPort, value);
     } else {
       _prefs.remove(_keyNodeGatewayPort);
+    }
+  }
+
+  /// Port the local gateway listens on. Falls back to the built-in default.
+  int get localGatewayPort {
+    final val = _prefs.getInt(_keyLocalGatewayPort);
+    if (val == null || val < 1024 || val > 65535) {
+      return AppConstants.gatewayPort;
+    }
+    return val;
+  }
+
+  set localGatewayPort(int value) {
+    final normalized = value.clamp(1024, 65535);
+    if (normalized == AppConstants.gatewayPort) {
+      _prefs.remove(_keyLocalGatewayPort);
+    } else {
+      _prefs.setInt(_keyLocalGatewayPort, normalized);
     }
   }
 }

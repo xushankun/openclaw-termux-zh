@@ -40,7 +40,10 @@ void main() {
     );
 
     expect(find.text('Welcome to OpenClaw'), findsOneWidget);
-    expect(find.textContaining('OpenClaw 2026.3.23'), findsOneWidget);
+    expect(
+      find.textContaining('downloaded during first-time setup'),
+      findsOneWidget,
+    );
     final continueButton = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Agree and continue'),
     );

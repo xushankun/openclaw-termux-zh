@@ -33,6 +33,15 @@ if (keystorePropertiesFile.exists()) {
 def hasKeystore = keystoreProperties.containsKey('storeFile') &&
     file(keystoreProperties['storeFile']).exists()
 
+// Optional applicationId suffix for side-by-side installs. Uncomment
+//   appIdSuffix=.v4
+// in android/gradle.properties and rebuild: the app installs as
+// com.junwan666.openclawzh.v4 with its own launcher label and private data, so
+// it coexists with the release build instead of replacing it. Empty by
+// default, which keeps normal release builds byte-for-byte unchanged.
+def appIdSuffix = project.findProperty("appIdSuffix") ?: ""
+def appLabel = appIdSuffix ? "OpenClaw ${appIdSuffix.replaceFirst('\\.', '')}" : "OpenClaw"
+
 android {
     namespace = "com.junwan666.openclawzh"
     compileSdk = 36
@@ -48,11 +57,12 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.junwan666.openclawzh"
+        applicationId = "com.junwan666.openclawzh" + appIdSuffix
         minSdk = 29
         targetSdk = 36
         versionCode = flutterVersionCode.toInteger()
         versionName = flutterVersionName
+        manifestPlaceholders.put("appLabel", appLabel)
     }
 
     if (hasKeystore) {
@@ -72,8 +82,13 @@ android {
         }
         release {
             signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled = false
-            shrinkResources = false
+            // Flutter also injects proguard-android-optimize.txt and
+            // flutter_proguard_rules.pro; they are spelled out here so the
+            // shrink/obfuscate contract stays explicit in this module.
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'),
+                    'proguard-rules.pro'
         }
     }
 

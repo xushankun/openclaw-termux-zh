@@ -10,6 +10,7 @@ import '../providers/locale_provider.dart';
 import '../providers/node_provider.dart';
 import '../services/native_bridge.dart';
 import '../services/preferences_service.dart';
+import '../services/gateway_endpoint.dart';
 import '../services/provider_config_service.dart';
 import '../services/update_flow_service.dart';
 import '../services/update_service.dart';
@@ -49,6 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   int _npmCacheBytes = 0;
   int _npmCacheLimitMiB = 512;
   bool _clearingNpmCache = false;
+  int _gatewayPort = AppConstants.gatewayPort;
 
   @override
   void initState() {
@@ -63,6 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _bonjourEnabled = await ProviderConfigService.readBonjourEnabled();
     _prefs.bonjourEnabled = _bonjourEnabled;
     _nodeEnabled = _prefs.nodeEnabled;
+    _gatewayPort = _prefs.localGatewayPort;
 
     try {
       final arch = await NativeBridge.getArch();
@@ -207,14 +210,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         value: 'zh',
                         child: Text(l10n.t('languageChinese')),
                       ),
-                      DropdownMenuItem(
-                        value: 'zh-Hant',
-                        child: Text(l10n.t('languageTraditionalChinese')),
-                      ),
-                      DropdownMenuItem(
-                        value: 'ja',
-                        child: Text(l10n.t('languageJapanese')),
-                      ),
                     ],
                     onChanged: (value) {
                       if (value != null) {
@@ -306,6 +301,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const NodeScreen()),
                   ),
+                ),
+                const Divider(),
+                _sectionHeader(theme, l10n.t('settingsGateway')),
+                ListTile(
+                  leading: const Icon(Icons.settings_ethernet),
+                  title: Text(l10n.t('settingsGatewayPort')),
+                  subtitle: Text(l10n.t('settingsGatewayPortSubtitle')),
+                  trailing: Text(
+                    '$_gatewayPort',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  onTap: _editGatewayPort,
                 ),
                 const Divider(),
                 _sectionHeader(theme, l10n.t('settingsMaintenance')),
@@ -634,6 +641,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final mib = kib / 1024;
     if (mib < 1024) return '${mib.toStringAsFixed(1)} MB';
     return '${(mib / 1024).toStringAsFixed(2)} GB';
+  }
+
+  Future<void> _editGatewayPort() async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: '$_gatewayPort');
+    final messenger = ScaffoldMessenger.of(context);
+
+    final value = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.t('settingsGatewayPort')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            hintText: '${AppConstants.gatewayPort}',
+            helperText: l10n.t('settingsGatewayPortSubtitle'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.t('commonCancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final parsed = int.tryParse(controller.text.trim());
+              if (parsed == null || parsed < 1024 || parsed > 65535) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.t('settingsGatewayPortInvalid')),
+                  ),
+                );
+                return;
+              }
+              Navigator.of(dialogContext).pop(parsed);
+            },
+            child: Text(l10n.t('commonSave')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !mounted) {
+      return;
+    }
+
+    setState(() => _gatewayPort = value);
+    _prefs.localGatewayPort = value;
+    GatewayEndpoint.setPort(value);
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.t('settingsGatewayPortSaved'))),
+    );
   }
 
   Widget _sectionHeader(ThemeData theme, String title) {

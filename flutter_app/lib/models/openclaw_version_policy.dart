@@ -14,10 +14,11 @@ enum OpenClawNodeValidationStatus {
 
 /// OpenClaw 版本通道固定策略，避免网络失败时改变默认稳定版本。
 class OpenClawReleasePolicy {
+  // 保持可见下限不变：老版本仍可被已安装用户看到，避免版本列表出现空洞。
   static const String minimumVisibleVersion = '2026.3.13';
-  static const String stableVersion = '2026.3.23';
-  static const String knownLatestVersion = '2026.7.1';
-  static const String stableNodeRequirement = '>=22.16.0';
+  static const String stableVersion = '2026.11.12';
+  static const String knownLatestVersion = '2026.11.12';
+  static const String stableNodeRequirement = '>=24.16.0 <25 || >=26.1.0';
 
   static OpenClawReleaseChannel channelFor(
     String version, {

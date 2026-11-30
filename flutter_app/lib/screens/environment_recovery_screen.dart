@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/environment_recovery.dart';
 import '../services/environment_recovery_service.dart';
 import '../services/bootstrap_service.dart';
+import '../services/bundled_runtime_service.dart';
 import 'backup_manager_screen.dart';
 import 'dashboard_screen.dart';
 import 'terminal_screen.dart';
@@ -25,6 +26,28 @@ class _EnvironmentRecoveryScreenState extends State<EnvironmentRecoveryScreen> {
   late EnvironmentAssessment _assessment = widget.assessment;
   bool _busy = false;
   String? _error;
+  bool _hasBundledRuntime = false;
+  String? _bundledOpenClawVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBundledRuntimeInfo();
+  }
+
+  /// 轻量包不再内置运行环境，此时隐藏“恢复内置版本”入口。
+  Future<void> _loadBundledRuntimeInfo() async {
+    try {
+      final manifest = await BundledRuntimeService().loadManifest();
+      if (!mounted) return;
+      setState(() {
+        _hasBundledRuntime = true;
+        _bundledOpenClawVersion = manifest.openclawVersion;
+      });
+    } catch (_) {
+      // 无内置运行时，保持隐藏。
+    }
+  }
 
   bool get _isZh =>
       Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
@@ -193,16 +216,18 @@ class _EnvironmentRecoveryScreenState extends State<EnvironmentRecoveryScreen> {
                   : const Icon(Icons.refresh_rounded),
               label: Text(zh ? '重新检测并修复' : 'Check and repair again'),
             ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _restoreBundledRuntime,
-              icon: const Icon(Icons.restore_rounded),
-              label: Text(
-                zh
-                    ? '恢复 APK 内置的 OpenClaw 2026.3.23'
-                    : 'Restore bundled OpenClaw 2026.3.23',
+            if (_hasBundledRuntime) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _restoreBundledRuntime,
+                icon: const Icon(Icons.restore_rounded),
+                label: Text(
+                  zh
+                      ? '恢复 APK 内置的 OpenClaw ${_bundledOpenClawVersion ?? ''}'
+                      : 'Restore bundled OpenClaw ${_bundledOpenClawVersion ?? ''}',
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(

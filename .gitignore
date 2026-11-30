@@ -11,6 +11,10 @@ coverage/
 .tmp/
 
 
+# 轻量包不内置运行时；如需构建离线包，用 git add -f 强制加入
+flutter_app/assets/runtime/
+flutter_app/assets/bootstrap/
+
 # Android signing
 flutter_app/android/key.properties
 *.jks
@@ -39,3 +43,6 @@ local-test-builds/
 
 # Local exported OpenClaw configs with real API keys / tokens
 openclaw-config/openclaw-config-app-*.json
+
+# Agent workspace metadata (local memory, not part of the project)
+.workbuddy/

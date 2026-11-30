@@ -11,7 +11,7 @@ import '../services/terminal_service.dart';
 import '../widgets/terminal_toolbar.dart';
 
 /// Runs an install or uninstall command for an [OptionalPackage] inside proot.
-/// Follows the same terminal pattern as [OnboardingScreen].
+/// Follows the same terminal-backed pattern as the other install screens.
 class PackageInstallScreen extends StatefulWidget {
   final OptionalPackage package;
   final bool isUninstall;

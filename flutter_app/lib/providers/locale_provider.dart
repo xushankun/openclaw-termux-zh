@@ -5,7 +5,8 @@ import '../services/preferences_service.dart';
 class LocaleProvider extends ChangeNotifier {
   final PreferencesService _prefs = PreferencesService();
 
-  Locale? _locale;
+  // 首帧即按简体中文渲染，load() 完成后按已保存偏好覆盖。
+  Locale? _locale = const Locale('zh');
   bool _initialized = false;
 
   Locale? get locale => _locale;
@@ -15,11 +16,6 @@ class LocaleProvider extends ChangeNotifier {
       return 'system';
     }
 
-    if (value.languageCode == 'zh' &&
-        value.scriptCode?.toLowerCase() == 'hant') {
-      return 'zh-Hant';
-    }
-
     return value.languageCode;
   }
 
@@ -27,7 +23,13 @@ class LocaleProvider extends ChangeNotifier {
     if (_initialized) return;
     await _prefs.init();
     _initialized = true;
-    _locale = _mapCodeToLocale(_prefs.localeCode);
+    // 默认中文；仅当用户显式选择“跟随系统”时才交给系统语言。
+    final stored = _prefs.localeCode;
+    if (stored == 'system') {
+      _locale = null;
+    } else {
+      _locale = _mapCodeToLocale(stored) ?? const Locale('zh');
+    }
     notifyListeners();
   }
 
@@ -36,8 +38,8 @@ class LocaleProvider extends ChangeNotifier {
       await load();
     }
 
-    final normalized = code == 'system' ? null : code;
-    _prefs.localeCode = normalized;
+    final normalized = code.trim();
+    _prefs.localeCode = normalized.isEmpty ? null : normalized;
     _locale = _mapCodeToLocale(normalized);
     notifyListeners();
   }
@@ -48,12 +50,8 @@ class LocaleProvider extends ChangeNotifier {
         return const Locale('en');
       case 'zh':
         return const Locale('zh');
-      case 'zh-Hant':
-      case 'zh_TW':
-      case 'zh-HK':
-        return const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant');
-      case 'ja':
-        return const Locale('ja');
+      case 'system':
+        return null;
       default:
         return null;
     }

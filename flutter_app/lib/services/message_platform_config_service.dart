@@ -11,11 +11,11 @@ class MessagePlatformConfigService {
   static const _weixinChannelId = 'weixin';
   static const _legacyLarkChannelId = 'lark';
   static const _defaultFeishuAccountId = 'default';
-  static const qqbotPluginPackage = '@tencent-connect/openclaw-qqbot@latest';
+  static const qqbotPluginPackage = '@tencent-connect/openclaw-qqbot@2.0.4';
   static const qqbotConnectUrl = 'https://q.qq.com/qqbot/openclaw/login.html';
   static const weixinPluginPackage = '@tencent/openclaw-weixin';
   static const weixinInstallerCommand =
-      'npx -y @tencent-weixin/openclaw-weixin-cli install';
+      'npx -y @tencent-weixin/openclaw-weixin-cli@2.1.4 install';
 
   static String _shellEscape(String s) {
     return "'${s.replaceAll("'", "'\\''")}'";

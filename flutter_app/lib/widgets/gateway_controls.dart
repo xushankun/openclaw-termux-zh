@@ -12,9 +12,11 @@ import '../providers/gateway_provider.dart';
 import '../screens/logs_screen.dart';
 import '../screens/web_dashboard_screen.dart';
 import '../services/dashboard_url_resolver.dart';
+import '../services/bundled_runtime_service.dart';
 import '../services/install_status_message_formatter.dart';
 import '../services/openclaw_version_service.dart';
 import '../services/preferences_service.dart';
+import '../services/gateway_endpoint.dart';
 
 class GatewayControls extends StatefulWidget {
   const GatewayControls({
@@ -407,9 +409,9 @@ class _GatewayControlsState extends State<GatewayControls> {
         final state = provider.state;
         final dashboardUrl = DashboardUrlResolver.normalizeDashboardUrl(
               state.dashboardUrl,
-              baseUri: Uri.parse(AppConstants.gatewayUrl),
+              baseUri: GatewayEndpoint.baseUri,
             ) ??
-            AppConstants.gatewayUrl;
+            GatewayEndpoint.url;
 
         return Card(
           child: Padding(
@@ -771,7 +773,9 @@ class _GatewayControlsState extends State<GatewayControls> {
                 OpenClawNodeValidationStatus.unsupported) ...[
               const SizedBox(height: 6),
               Text(
-                l10n.t('openClawNodeRuntimeUnsupported'),
+                l10n.t('openClawNodeRuntimeUnsupported', {
+                  'requirement': selectedRelease.nodeRequirement ?? 'unknown',
+                }),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.error,
                   fontWeight: FontWeight.w700,
@@ -991,6 +995,7 @@ class _GatewayControlsState extends State<GatewayControls> {
   }
 
   bool _isBundledRelease(OpenClawReleaseInfo? release) {
+    if (!BundledRuntimeService.hasBundledRuntime) return false;
     return release?.version == OpenClawReleasePolicy.stableVersion;
   }
 

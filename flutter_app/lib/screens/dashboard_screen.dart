@@ -16,7 +16,6 @@ import 'backup_manager_screen.dart';
 import 'command_shortcuts_screen.dart';
 import 'config_editor_screen.dart';
 import 'configure_screen.dart';
-import 'local_model_screen.dart';
 import 'logs_screen.dart';
 import 'message_platforms_screen.dart';
 import 'node_screen.dart';
@@ -346,13 +345,6 @@ class _DashboardScreenState extends State<DashboardScreen>
               icon: Icons.terminal,
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openScreen(const SshScreen()),
-            ),
-            StatusCard(
-              title: l10n.t('dashboardLocalModelTitle'),
-              subtitle: l10n.t('dashboardLocalModelSubtitle'),
-              icon: Icons.memory_rounded,
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openScreen(const LocalModelScreen()),
             ),
             if (_showLogsShortcut)
               StatusCard(

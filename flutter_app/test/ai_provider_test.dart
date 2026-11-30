@@ -4,15 +4,32 @@ import 'package:openclaw/l10n/app_localizations.dart';
 import 'package:openclaw/models/ai_provider.dart';
 
 void main() {
-  test('提供商目录按产品顺序展示且不再包含 OpenRouter 和 xAI', () {
+  test('提供商目录只保留 DeepSeek、小米 MiMo 与自定义', () {
     expect(
-      AiProvider.all.map((provider) => provider.id).take(5),
-      const ['custom-openai', 'deepseek', 'open7749', 'nvidia', 'zhipu'],
+      AiProvider.all.map((provider) => provider.id),
+      const ['deepseek', 'xiaomimimo', 'custom-openai'],
     );
     expect(
       AiProvider.all.map((provider) => provider.id),
       isNot(contains(anyOf('openrouter', 'xai'))),
     );
+  });
+
+  test('小米 MiMo 使用官方端点与当前模型', () {
+    expect(AiProvider.xiaomiMimo.id, 'xiaomimimo');
+    expect(AiProvider.xiaomiMimo.baseUrl, 'https://api.xiaomimimo.com/v1');
+    expect(
+      AiProvider.xiaomiMimo.defaultModels,
+      const ['mimo-v2.6-pro', 'mimo-v2.6-flash'],
+    );
+    expect(
+      AiProvider.xiaomiMimo.apiKeyUrl,
+      'https://platform.xiaomimimo.com/console/api-keys',
+    );
+    // Token Plan 走自定义集群 Base URL，需要保持可编辑。
+    expect(AiProvider.xiaomiMimo.supportsCustomBaseUrl, isTrue);
+    expect(AiProvider.xiaomiMimo.supportsModelCatalog, isTrue);
+    expect(AiProvider.xiaomiMimo.supportsConnectionTest, isTrue);
   });
 
   test('DeepSeek 和 NVIDIA 使用当前模型、官方 Key 页面与在线工具', () {

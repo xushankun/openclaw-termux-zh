@@ -2,60 +2,85 @@
 
 [简体中文](../README.md) | [English](README_en.md)
 
-> This repository is a Chinese-focused integration build of OpenClaw for Android.
+> A Chinese-focused community integration build of OpenClaw for Android.
 >
-> Integrated from:
-> - Upstream project: [`mithun50/openclaw-termux`](https://github.com/mithun50/openclaw-termux)
-> - Translation branch: [`TIANLI0/openclaw-termux` (`feature/translation`)](https://github.com/TIANLI0/openclaw-termux/tree/feature/translation)
+> Built on:
+> - Upstream Android integration: [`mithun50/openclaw-termux`](https://github.com/mithun50/openclaw-termux)
+> - Translation base branch: [`TIANLI0/openclaw-termux` (`feature/translation`)](https://github.com/TIANLI0/openclaw-termux/tree/feature/translation)
+> - Core project: [`openclaw/openclaw`](https://github.com/openclaw/openclaw)
 
 ## Current Version
 
-- Version: `v3.0.1` (base build 82; ARM64 APK versionCode 2082)
-- Release notes: [release/v3.0.1/Release.zh.md](../release/v3.0.1/Release.zh.md)
+- Version: `v4.0.0` (build 83; ARM64 APK versionCode 2083)
 - Change log: [CHANGELOG.md](../CHANGELOG.md)
 - Releases page: <https://github.com/JunWan666/openclaw-termux-zh/releases>
 
-## What's New In v3.0.1
+## What's New In v4.0.0
 
-- Bundles Ubuntu 24.04.3, Node.js 24.18.1, npm 11.16.0, and OpenClaw 2026.3.23 in the ARM64 APK.
-- Guides first-run users to configure the official DeepSeek API without bundling a usable third-party API key.
-- Migrates legacy 7749API IDs, endpoints, and model references to the new `open7749` configuration while preserving user keys.
-- Makes QQ Bot and Weixin plugin detection and installation explicit user actions, with a dedicated QQ terminal installer.
-- Fixes llama.cpp runtime selection when the latest stable release does not contain Ubuntu binaries.
-- Moves local runtime installation and logs to the front of the local-model workflow.
-- The full Flutter test suite contains 142 passing tests; the Node suite contains 11 passing tests.
+- **Lightweight package**: the APK no longer bundles Ubuntu RootFS, Node.js, or OpenClaw. They are downloaded during first-time setup, and the APK drops from ~331 MB to roughly 30 MB.
+- **Runtime upgrade**: Node.js `24.22.3`, npm `11.19.1`, OpenClaw `2026.11.12`.
+- **Local models removed**: llama.cpp installation, GGUF model management, and the local chat UI are gone.
+- **Languages reduced to Simplified Chinese and English**; Simplified Chinese is the default.
+- **AI provider presets reduced** to DeepSeek, Xiaomi MiMo, and a custom OpenAI-compatible endpoint. Existing configurations for other providers still load.
+- **Plugin versions pinned**: QQ Bot `@tencent-connect/openclaw-qqbot@2.0.4`, Weixin installer `@2.1.4`.
+- **Legacy Node CLI removed**: the `openclawx` npm command is no longer published.
 
-## Download Artifacts
+See [runtime dependencies](../docs/runtime-dependencies.zh.md) for the full runtime manifest and version-pinning policy (Chinese).
+
+## Download
 
 | File | Target Device | Size | Download |
 |---|---|---:|---|
-| `OpenClaw-v3.0.1-arm64-v8a-full.apk` | Android 10+ ARM64 devices | 331.91 MiB | [Download](https://github.com/JunWan666/openclaw-termux-zh/releases/download/v3.0.1/OpenClaw-v3.0.1-arm64-v8a-full.apk) |
+| `OpenClaw-v4.0.0-arm64-v8a.apk` | Android 10+ ARM64 devices | 13.4 MB (measured) | See Releases |
+| `OpenClaw-v4.0.0-arm64-v8a-side.apk` | Same devices, for side-by-side installs | 13.4 MB (measured) | See Releases |
+
+> The `-side.apk` uses the application ID `com.junwan666.openclawzh.v4`, so it installs alongside the existing `com.junwan666.openclawzh` package instead of replacing it.
 
 ## Quick Start
 
 ### Option A: APK
 
-1. v3.0.0 users can install v3.0.1 directly; 2.x users must export a backup and uninstall the old signed app first.
-2. Complete the local bundled-runtime initialization.
+1. Export a backup from the previous version, then uninstall the old signed app.
+2. Install the ARM64 build and complete the first-time setup. **A network connection and about 1.5 GB of free space are required.**
 3. Import the old backup if needed, then start the Gateway.
 
 ### Option B: Build From Source
 
+Toolchain: Flutter `3.44.7`, JDK 17+, Gradle `8.14`, AGP `8.11.1`, Kotlin `2.2.20`.
+(Flutter 3.50+ requires Gradle ≥ 9.3.1; this project has not migrated yet, so do not upgrade Flutter alone.)
+
 ```bash
 git clone https://github.com/JunWan666/openclaw-termux-zh.git
 cd openclaw-termux-zh
-git lfs pull
-python scripts/build_release.py --version 3.0.1 --build-number 82 --non-interactive
+bash scripts/fetch-proot-binaries.sh
+python scripts/build_release.py --version 4.0.0 --build-number 83 --non-interactive
 ```
 
-The release script produces only the ARM64 full APK because the bundled RootFS is ARM64-specific.
+The release script produces an ARM64 APK only; the runtime is downloaded on first launch.
+Release builds run R8 obfuscation and resource shrinking; the rules live in `flutter_app/android/app/proguard-rules.pro`.
+
+#### Installing alongside an existing release
+
+To try a new build without replacing the installed release, give it its own application id:
+
+```bash
+# 1. Uncomment `# appIdSuffix=.v4` in android/gradle.properties
+# 2. Build normally
+cd flutter_app
+flutter build apk --release --split-per-abi --target-platform android-arm64
+# 3. Re-comment the line afterwards to restore the normal package id
+```
+
+The result installs as `com.junwan666.openclawzh.v4` with the label `OpenClaw v4`. Its data directory, FileProvider authorities and notification channels are namespaced separately, so it neither replaces nor reads the existing install.
+
+Keep in mind: the side-by-side build starts with empty data (the runtime is downloaded again). Both apps default to Gateway port `18789`; to run them at the same time, open **Settings → Gateway → Gateway port** in one of them, pick a port at least 120 away (derived ports use base+2 and base+4), and restart the gateway.
 
 ## Repository Structure
 
-- `flutter_app/`: Flutter Android app
-- `lib/`: Node / CLI scripts
+- `flutter_app/`: Flutter Android app and Kotlin native services
 - `scripts/`: build and dependency scripts
-- `release/`: release artifacts and notes
+- `docs/`: design notes and runtime documentation
+- `release/`: release notes per version
 - `CHANGELOG.md`: version history
 
 ## Disclaimer

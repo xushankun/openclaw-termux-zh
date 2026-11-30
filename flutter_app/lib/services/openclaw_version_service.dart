@@ -99,10 +99,19 @@ class OpenClawReleaseCatalog {
 class OpenClawVersionService {
   static const _packageJsonPath =
       'usr/local/lib/node_modules/openclaw/package.json';
+  // 版本元数据查询与 npm 安装都优先走国内镜像：registry.npmjs.org 在部分
+  // 网络下不可达，会导致版本列表加载失败或 npm install 长时间超时。
+  // 安装失败时会回退到官方源再试一次（见 _installNpmPackage）。
+  static const _npmRegistryPrimary = 'https://registry.npmmirror.com';
+  static const _npmRegistryFallback = 'https://registry.npmjs.org';
   static const _packageRegistryEndpoints = [
-    'https://registry.npmjs.org/openclaw',
-    'https://registry.npmmirror.com/openclaw',
+    '$_npmRegistryPrimary/openclaw',
+    '$_npmRegistryFallback/openclaw',
   ];
+  // 下载 111 MB 的 tarball、解包 292 MB、缓存依赖与可能保留的旧版本快照。
+  // 低于阈值时直接给出明确提示，避免跑到一半才 ENOSPC。
+  static const _minimumFreeBytesForFreshInstall = 1024 * 1024 * 1024;
+  static const _minimumFreeBytesForVersionSwitch = 1400 * 1024 * 1024;
   static const _nodePathMarker = '__OPENCLAW_NODE_PATH__';
   static const _nodeWrapper = '/root/.openclaw/node-wrapper.js';
   static const _npmCli = '/usr/local/lib/node_modules/npm/bin/npm-cli.js';
@@ -254,8 +263,9 @@ class OpenClawVersionService {
 
   String _buildInstallCommand(
     String packageSpecifier,
-    OpenClawInstallOptions installOptions,
-  ) {
+    OpenClawInstallOptions installOptions, {
+    String? registry,
+  }) {
     final envPrefix = installOptions.installEnvironment.entries
         .map((entry) => '${entry.key}=${entry.value}')
         .join(' ');
@@ -266,10 +276,98 @@ class OpenClawVersionService {
       _npmCli,
       'install',
       '-g',
+      if (registry != null && registry.isNotEmpty) '--registry=$registry',
       ...installOptions.npmFlags,
       packageSpecifier,
     ];
     return commandSegments.join(' ');
+  }
+
+  /// 优先使用国内镜像安装，失败后回退官方源重试一次。
+  ///
+  /// OpenClaw 2026.11.12 的 tarball 有 111 MB、解包 292 MB，还带 76 个
+  /// dependencies 与 84 个 optionalDependencies。全程走 registry.npmjs.org
+  /// 在国内极易超时（单次安装 timeout 1800s），这是历史上升级失败的主因之一。
+  Future<void> _installNpmPackage({
+    required String packageSpecifier,
+    required OpenClawInstallOptions installOptions,
+    required OpenClawInstallProgressCallback? onProgress,
+    required bool captureLiveLogs,
+  }) async {
+    Future<void> run(String registry, String message) async {
+      final installCommand = _buildInstallCommand(
+        packageSpecifier,
+        installOptions,
+        registry: registry,
+      );
+      await _runEstimatedProgress(
+        onProgress: onProgress,
+        startProgress: 0.54,
+        targetProgress: 0.88,
+        message: message,
+        detail: captureLiveLogs
+            ? 'Running npm install for OpenClaw via $registry...'
+            : null,
+        estimatedDuration: const Duration(minutes: 3),
+        task: () => NativeBridge.runInProot(installCommand, timeout: 1800),
+      );
+    }
+
+    try {
+      await run(_npmRegistryPrimary, 'Installing OpenClaw dependencies...');
+    } catch (error) {
+      if (_npmRegistryPrimary == _npmRegistryFallback) {
+        rethrow;
+      }
+      _emitProgress(
+        onProgress,
+        progress: 0.54,
+        message: 'Retrying with the official npm registry...',
+        detail: error.toString(),
+      );
+      await run(
+        _npmRegistryFallback,
+        'Retrying with the official npm registry...',
+      );
+    }
+  }
+
+  /// 安装前检查可用空间，空间不足时直接给出可读的失败原因。
+  ///
+  /// 读取失败时不拦截，避免在拿不到 StatFs 的设备上误伤正常安装。
+  Future<void> _ensureSufficientStorage({
+    required bool isVersionSwitch,
+  }) async {
+    final int availableBytes;
+    try {
+      final info = await NativeBridge.getRuntimeCompatibilityInfo();
+      availableBytes = (info['availableBytes'] as num?)?.toInt() ?? 0;
+    } catch (_) {
+      return;
+    }
+    if (availableBytes <= 0) {
+      return;
+    }
+    final requiredBytes = isVersionSwitch
+        ? _minimumFreeBytesForVersionSwitch
+        : _minimumFreeBytesForFreshInstall;
+    if (availableBytes >= requiredBytes) {
+      return;
+    }
+    throw Exception(
+      'Insufficient storage for OpenClaw: need '
+      '${_formatStorageSize(requiredBytes)}, only '
+      '${_formatStorageSize(availableBytes)} available. '
+      'Free up space and retry.',
+    );
+  }
+
+  static String _formatStorageSize(int bytes) {
+    const gib = 1024 * 1024 * 1024;
+    if (bytes >= gib) {
+      return '${(bytes / gib).toStringAsFixed(1)} GB';
+    }
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} MB';
   }
 
   Future<String?> readInstalledVersion() async {
@@ -652,6 +750,11 @@ class OpenClawVersionService {
       final useVersionCache = isVersionSwitch &&
           await NativeBridge.hasCachedOpenClawVersion(normalizedVersion);
 
+      // 版本快照恢复不需要重新下载与解包，跳过空间预检。
+      if (!useVersionCache) {
+        await _ensureSufficientStorage(isVersionSwitch: isVersionSwitch);
+      }
+
       final packageFile = File(
           '${await NativeBridge.getFilesDir()}/rootfs/ubuntu/tmp/openclaw-$normalizedVersion.tgz');
       packageFile.parent.createSync(recursive: true);
@@ -730,20 +833,11 @@ class OpenClawVersionService {
           ),
         );
       } else {
-        final installCommand =
-            _buildInstallCommand(packageSpecifier, installOptions);
-        await _runEstimatedProgress(
+        await _installNpmPackage(
+          packageSpecifier: packageSpecifier,
+          installOptions: installOptions,
           onProgress: onProgress,
-          startProgress: 0.54,
-          targetProgress: 0.88,
-          message: 'Installing OpenClaw dependencies...',
-          detail:
-              captureLiveLogs ? 'Running npm install for OpenClaw...' : null,
-          estimatedDuration: const Duration(minutes: 3),
-          task: () => NativeBridge.runInProot(
-            installCommand,
-            timeout: 1800,
-          ),
+          captureLiveLogs: captureLiveLogs,
         );
       }
 

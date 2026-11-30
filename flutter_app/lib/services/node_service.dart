@@ -10,6 +10,7 @@ import 'native_bridge.dart';
 import 'node_identity_service.dart';
 import 'node_ws_service.dart';
 import 'preferences_service.dart';
+import 'gateway_endpoint.dart';
 
 class NodeService {
   final NodeIdentityService _identity = NodeIdentityService();
@@ -74,7 +75,7 @@ class NodeService {
     final targetHost =
         host ?? prefs.nodeGatewayHost ?? AppConstants.gatewayHost;
     final targetPort =
-        port ?? prefs.nodeGatewayPort ?? AppConstants.gatewayPort;
+        port ?? prefs.nodeGatewayPort ?? GatewayEndpoint.port;
 
     _deviceTokenRetryUsed = false;
     _legacyProtocolRetryUsed = false;

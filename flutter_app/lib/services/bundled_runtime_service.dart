@@ -10,6 +10,10 @@ class BundledRuntimeService {
   BundledRuntimeService({AssetBundle? assetBundle})
       : _assetBundle = assetBundle ?? rootBundle;
 
+  /// 轻量包不内置运行环境。若将来要发布离线包，需在 pubspec 重新声明
+  /// `assets/runtime/` 并把此开关改回 true。
+  static const bool hasBundledRuntime = false;
+
   static const manifestAsset = 'assets/runtime/runtime-manifest.json';
   static const runtimeAssetDirectory = 'assets/runtime';
 

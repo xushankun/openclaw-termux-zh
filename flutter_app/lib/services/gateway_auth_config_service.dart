@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import '../constants.dart';
 import 'dashboard_url_resolver.dart';
 import 'native_bridge.dart';
+import 'gateway_endpoint.dart';
 
 /// Reads gateway auth data from OpenClaw's persisted config.
 ///
@@ -33,7 +33,7 @@ class GatewayAuthConfigService {
       return null;
     }
     return DashboardUrlResolver.buildDashboardUrl(
-      baseUri ?? Uri.parse(AppConstants.gatewayUrl),
+      baseUri ?? GatewayEndpoint.baseUri,
       token,
     );
   }

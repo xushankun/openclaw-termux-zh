@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../constants.dart';
 import '../services/native_bridge.dart';
 import '../services/preferences_service.dart';
 import '../services/provider_config_service.dart';
 import '../services/environment_recovery_service.dart';
 import '../services/bootstrap_service.dart';
+import '../services/gateway_endpoint.dart';
 import '../models/environment_recovery.dart';
 import 'environment_recovery_screen.dart';
 import 'runtime_initialization_screen.dart';
@@ -84,6 +84,9 @@ class _SplashScreenState extends State<SplashScreen>
 
       final prefs = PreferencesService();
       await prefs.init();
+
+      // Resolve the configured gateway port before any screen builds a URL.
+      GatewayEndpoint.setPort(prefs.localGatewayPort);
 
       // Auto-export snapshot when app version changes (#55)
       try {
@@ -226,7 +229,7 @@ class _SplashScreenState extends State<SplashScreen>
               const SizedBox(height: 24),
               Text(
                 'OpenClaw',
-                style: GoogleFonts.inter(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.2,

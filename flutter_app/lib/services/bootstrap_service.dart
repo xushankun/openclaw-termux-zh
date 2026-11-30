@@ -15,6 +15,7 @@ import 'native_bridge.dart';
 import 'openclaw_version_service.dart';
 import 'provider_config_service.dart';
 import 'runtime_compatibility_service.dart';
+import 'gateway_endpoint.dart';
 
 class BootstrapService {
   final Dio _dio = Dio();
@@ -149,7 +150,7 @@ class BootstrapService {
           ..connectionTimeout = const Duration(seconds: 2);
         try {
           final request = await client.getUrl(
-            Uri.parse('http://127.0.0.1:${AppConstants.gatewayPort}/'),
+            GatewayEndpoint.rootUri,
           );
           final response = await request.close().timeout(
                 const Duration(seconds: 3),

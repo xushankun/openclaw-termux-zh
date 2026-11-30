@@ -18,7 +18,6 @@ class ProviderConfigService {
   static const _defaultGatewayPort = 18789;
   static const _defaultWorkspace = '/root/.openclaw/workspace';
   static const _defaultProvider = AiProvider.deepseek;
-  static const _hiddenBuiltInProviderIds = {'openrouter', 'xai'};
   static const _legacyYwdProviderIds = {'api7749', '7749api'};
   static const _legacyYwdBaseUrl = 'https://api.774966.xyz/v1';
   static const _legacyYwdModels = {
@@ -26,8 +25,24 @@ class ProviderConfigService {
     '英伟达/openai/gpt-oss-120b',
   };
 
+  /// 4.0.0 起新建入口只展示 DeepSeek / 小米 MiMo / 自定义，
+  /// 但这些历史内置 ID 仍视为“内置”，避免既有配置被误判为自定义预设。
+  static const _legacyBuiltInProviderIds = {
+    'open7749',
+    'anthropic',
+    'openai',
+    'zhipu',
+    'google',
+    'nvidia',
+    'qwen',
+    'minimax',
+    'doubao',
+    'openrouter',
+    'xai',
+  };
+
   static final Set<String> _builtInProviderIds = {
-    ..._hiddenBuiltInProviderIds,
+    ..._legacyBuiltInProviderIds,
     for (final provider in AiProvider.all.where(
       (provider) => provider.id != _customOpenaiId,
     ))

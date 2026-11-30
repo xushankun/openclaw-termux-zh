@@ -4,11 +4,10 @@ const Map<String, String> appStringsEn = {
   'languageSystem': 'System default',
   'languageEnglish': 'English',
   'languageChinese': 'Simplified Chinese',
-  'languageTraditionalChinese': 'Traditional Chinese',
-  'languageJapanese': 'Japanese',
   'commonInstalled': 'Installed',
   'commonNotInstalled': 'Not installed',
   'commonCancel': 'Cancel',
+  'commonSave': 'Save',
   'commonContinue': 'Continue',
   'commonCopy': 'Copy',
   'commonCopiedToClipboard': 'Copied to clipboard',
@@ -32,10 +31,6 @@ const Map<String, String> appStringsEn = {
   'dashboardTerminalTitle': 'Terminal',
   'dashboardTerminalSubtitle': 'Open Ubuntu shell with OpenClaw',
   'dashboardWebDashboardTitle': 'Web Dashboard',
-  'dashboardWebDashboardSubtitle': 'Open OpenClaw dashboard in browser',
-  'dashboardStartGatewayFirst': 'Start gateway first',
-  'dashboardOnboardingTitle': 'Onboarding',
-  'dashboardOnboardingSubtitle': 'Configure API keys and binding',
   'dashboardConfigureTitle': 'Configure',
   'dashboardConfigureSubtitle': 'Manage gateway settings',
   'dashboardEditConfigTitle': 'Edit Config File',
@@ -45,9 +40,6 @@ const Map<String, String> appStringsEn = {
   'dashboardMessagePlatformsTitle': 'Messaging Platforms',
   'dashboardMessagePlatformsSubtitle':
       'Connect gateway messaging channels such as Feishu, QQ, and Weixin',
-  'dashboardCommandsTitle': 'Common Commands',
-  'dashboardCommandsSubtitle':
-      'View and copy frequently used OpenClaw commands',
   'providersScreenTitle': 'AI Providers',
   'messagePlatformsScreenTitle': 'Messaging Platforms',
   'messagePlatformsScreenIntro':
@@ -102,12 +94,9 @@ const Map<String, String> appStringsEn = {
       'QQ Bot plugin status has not been checked.',
   'messagePlatformDetailQqbotPluginMissing':
       'QQ Bot plugin is not installed.',
-  'messagePlatformDetailQqbotPluginInstalling':
-      'Installing the QQ Bot plugin automatically...',
   'messagePlatformDetailQqbotPluginReady':
       'QQ Bot plugin is ready. You can now save the access info.',
   'messagePlatformDetailQqbotPluginFailed': 'QQ Bot plugin is not ready yet',
-  'messagePlatformDetailQqbotPluginRetry': 'Retry Installation',
   'messagePlatformDetailQqbotPluginInstallHint':
       'This page does not check or install automatically. Check manually, then install in the terminal if needed: {package}',
   'messagePlatformDetailPluginCheckAction': 'Check installation',
@@ -271,6 +260,11 @@ const Map<String, String> appStringsEn = {
   'providerNoticeNvidiaFree':
       'The free developer API is typically limited to 40 RPM per API key. Quotas, model availability, and rate limits may change; check NVIDIA for current terms and do not treat it as a production SLA.',
   'providerNameDeepseek': 'DeepSeek',
+  'providerNameXiaomiMimo': 'Xiaomi MiMo',
+  'providerDescriptionXiaomiMimo':
+      'Official Xiaomi MiMo API with pay-as-you-go or Token Plan billing',
+  'providerEndpointHelperXiaomiMimo':
+      'Pay-as-you-go: https://api.xiaomimimo.com/v1; Token Plan: https://token-plan-cn.xiaomimimo.com/v1 (sgp / ams for other regions)',
   'providerNameYwd': '7749API (ywd Public Service)',
   'providerDescriptionYwd':
       'Public relay requiring your own API key, with online model discovery',
@@ -294,17 +288,6 @@ const Map<String, String> appStringsEn = {
   'dashboardCurrentModelUnknown': 'Not configured',
   'dashboardOpenclawVersionLabel': 'Installed Version',
   'dashboardOpenclawVersionUnknown': 'Not detected',
-  'dashboardCommandShortcutsTitle': 'Common commands',
-  'dashboardCommandShortcutsSubtitle':
-      'Copy these and run them from the Terminal screen.',
-  'dashboardCommandOnboardDescription':
-      'Re-open the API key and binding setup wizard',
-  'dashboardCommandConfigureDescription':
-      'Open the interactive gateway configuration screen',
-  'dashboardCommandDoctorFixDescription':
-      'Apply recommended fixes for detected config issues',
-  'dashboardCommandGatewayVerboseDescription':
-      'Start the gateway in the foreground with verbose logs',
   'gatewayTitle': 'Gateway',
   'gatewayCopyUrl': 'Copy URL',
   'gatewayUrlCopied': 'URL copied to clipboard',
@@ -316,31 +299,18 @@ const Map<String, String> appStringsEn = {
   'gatewayViewLogs': 'View Logs',
   'gatewayCheckUpdate': 'Check Updates',
   'gatewayCheckingUpdate': 'Checking...',
-  'gatewayUpdate': 'Update',
-  'gatewayUpdating': 'Updating...',
-  'gatewayLatest': 'Latest',
   'openClawChannelStable': 'Stable',
-  'openClawChannelExperimental': 'Experimental',
   'openClawChannelHistorical': 'Historical',
   'openClawVersionRecommended': 'Recommended',
   'openClawVersionLatest': 'Latest',
   'openClawNodeRuntimeUnsupported':
-      'No validated Node.js runtime on this device satisfies this release\'s engines requirement, so it cannot be installed.',
-  'gatewayLatestVersionLabel': 'Latest Release',
-  'gatewayPackageSizeLabel': 'Package Size',
-  'gatewayNodeRequirementShortLabel': 'Node.js',
-  'gatewayVersionCheckFailed': 'Failed to check updates: {error}',
-  'gatewayUpdateFailed': 'Update failed: {error}',
-  'gatewayUpdated': 'OpenClaw updated to {version}',
+      'This release requires Node.js {requirement}, which the built-in runtime cannot satisfy, so it cannot be installed.',
   'gatewayVersionListFailed': 'Failed to load available versions: {error}',
   'gatewayAppliedVersion': 'OpenClaw switched to {version}',
   'gatewayApplyVersionFailed': 'Failed to install selected version: {error}',
   'gatewayLatestReleaseHint': 'Latest available: {version} · {size}',
   'gatewaySelectedReleaseHint': 'Selected: {version} · {size}',
-  'gatewayVersionUpdatable': 'Update available',
-  'gatewayVersionCurrent': 'Up to date',
   'gatewayVersionStable': 'Stable channel',
-  'gatewayVersionExperimental': 'Experimental channel',
   'gatewayVersionHistorical': 'Historical release',
   'gatewayVersionOffline':
       'The version service is unavailable. Stable and the installed release remain selectable.',
@@ -393,218 +363,10 @@ const Map<String, String> appStringsEn = {
   'packageBrewDescription': 'The missing package manager for Linux',
   'packageSshDescription': 'SSH client and server for secure remote access',
   'packageAdbDescription': 'Android Debug Bridge command line tools',
-  'packageLocalModelDescription':
-      'Run a local GGUF model with llama.cpp and expose it as an OpenAI-compatible endpoint',
   'packageCpolarDescription':
       'Tunnel local services to the public internet with cpolar',
-  'localModelTitle': 'Local Model',
-  'localModelIntro':
-      'Install the official llama.cpp runtime, then either pick from a built-in GGUF model list or paste your own direct download URL.',
-  'localModelUnsupportedArchitecture':
-      'This architecture is not supported by the official llama.cpp Ubuntu release: {arch}',
-  'localModelRecommendationTitle': 'Recommended Model Tier',
-  'localModelCatalogTitle': 'GGUF Model List',
-  'localModelCatalogIntro':
-      'These entries already include ready-to-use GGUF download links, so you do not need to search for files manually.',
-  'localModelCatalogSearchHint': 'Search by model name, use case, or keyword',
-  'localModelCatalogAutoDownloadHint':
-      'Tap "One-tap Download" to return to the previous page and start the download automatically.',
-  'localModelCatalogNoResults':
-      'No models matched this search. Try terms like 3B, coding, or Qwen.',
-  'localModelCatalogRecommendRam': 'Recommended RAM {value}GB+',
-  'localModelCatalogBestForLabel': 'Best for',
-  'localModelCatalogOneTapDownload': 'One-tap Download',
-  'localModelCatalogCompatUnknown': 'Start small',
-  'localModelCatalogCompatUnknownBody':
-      'Memory could not be detected yet, so it is safer to start with 0.5B or 1.5B.',
-  'localModelCatalogCompatGreat': 'Good fit',
-  'localModelCatalogCompatGreatBody':
-      'This model should be a practical fit for this phone and is a reasonable first choice.',
-  'localModelCatalogCompatOkay': 'May run slowly',
-  'localModelCatalogCompatOkayBody':
-      'This phone can probably run it, but expect more heat, slower generation, or tighter memory.',
-  'localModelCatalogCompatTooHeavy': 'Too heavy for now',
-  'localModelCatalogCompatTooHeavyBody':
-      'This model is likely too heavy for this phone. A smaller option is the safer first step.',
-  'localModelCatalogFilterAll': 'All',
-  'localModelCatalogFilterStarter': 'Starter',
-  'localModelCatalogFilterDaily': 'Daily',
-  'localModelCatalogFilterStrong': 'Stronger',
-  'localModelCatalogFilterCoding': 'Coding',
-  'localModelCatalogModeBuiltIn': 'Built-in Picks',
-  'localModelCatalogModeOnline': 'Search Online',
-  'localModelCatalogBrowseTitle': 'Pick From Model List',
-  'localModelCatalogBrowseBody':
-      'Use this when you do not want to search for GGUF links yourself. The list is searchable and gives a rough fit hint for this phone.',
-  'localModelCatalogOpenAction': 'Open Model List',
-  'localModelCatalogOnlineIntro':
-      'Search public GGUF repositories online, then choose a specific `.gguf` file to download. For most phones, start with Q4_K_M or Q4_0 variants.',
-  'localModelCatalogOnlineSearchHint':
-      'Search online model names, such as qwen, gemma, coder...',
-  'localModelCatalogOnlineSearchAction': 'Search Online',
-  'localModelCatalogOnlineSearchRequired':
-      'Enter a keyword first, then search online.',
-  'localModelCatalogOnlineLoading': 'Searching online models...',
-  'localModelCatalogOnlineEmpty':
-      'No matching online GGUF models were found. Try another keyword like qwen, gemma, or coder.',
-  'localModelCatalogOnlineRateLimited':
-      'The online model source is rate-limiting requests right now. Wait a bit, then search again.',
-  'localModelCatalogOnlineTimeout':
-      'The online model search timed out. Try again in a moment.',
-  'localModelCatalogOnlineRequestFailed': 'Online model search failed: {error}',
-  'localModelCatalogOnlineAction': 'Choose GGUF File',
-  'localModelCatalogOnlineDownloads': 'Downloads {value}',
-  'localModelCatalogOnlineLikes': 'Likes {value}',
-  'localModelCatalogOnlineUpdated': 'Updated {value}',
-  'localModelCatalogOnlineGated': 'May require access',
-  'localModelCatalogVariantTitle': 'Choose GGUF File',
-  'localModelCatalogVariantHint':
-      'Pick a quantized file first. Q4_K_M is the safest default, Q4_0 is the next easiest choice, and FP16 is usually too large for phones.',
-  'localModelCatalogVariantRecommendQ4km':
-      'Recommended first choice. Usually the safest balance of quality and phone load.',
-  'localModelCatalogVariantRecommendQ40':
-      'A lighter option. Good when you want to reduce memory pressure.',
-  'localModelCatalogVariantGeneral':
-      'A usable variant, but check the file name and size before downloading.',
-  'localModelCatalogVariantTooLarge':
-      'Usually too large for phones. Only try this on very strong devices.',
-  'localModelQuickActionsTitle': 'Quick Actions',
-  'localModelQuickActionsBody':
-      'Use the installed-model page to switch, start, or delete downloaded models. Once the local server is running, you can also open a simple local chat page directly from here.',
-  'localModelOpenLibraryAction': 'Installed Models',
-  'localModelOpenChatAction': 'Open Local Chat',
-  'localModelChatUnavailable':
-      'Start the local model service first, then open the chat page.',
-  'localModelChatUnavailableHint':
-      'The local chat page becomes available after the local model service is running.',
-  'localModelRuntimeTitle': 'Runtime',
-  'localModelRuntimeBody':
-      'The runtime uses the official llama.cpp Ubuntu release package and runs the local server as a background foreground-service task.',
-  'localModelInstallLogsTitle': 'Runtime Install Logs',
-  'localModelDownloadTitle': 'Download GGUF Model',
-  'localModelManualDownloadTitle': 'Manual Download (Advanced)',
-  'localModelManualDownloadBody':
-      'If you already have a direct GGUF file URL, paste it here. For most users, the built-in model list above is the easier path.',
-  'localModelDownloadUrlLabel': 'Model URL',
-  'localModelFileNameLabel': 'Saved file name',
-  'localModelDownloadAction': 'Download Model',
-  'localModelDownloadProgressTitle': 'Download Progress',
-  'localModelDownloadProgressValue': '{current} / {total}',
-  'localModelDownloadProgressValueUnknown': 'Downloaded {current}',
-  'localModelDownloadSourceLabel': 'Current source: {value}',
-  'localModelDownloadLogsTitle': 'Model Download Logs',
-  'localModelModelsTitle': 'Model and Endpoint',
-  'localModelNoModels':
-      'No GGUF files found yet. Download one first, then start the local server.',
-  'localModelStoredModelsTitle': 'Stored Models',
-  'localModelContextSizeLabel': 'Context size',
-  'localModelStartServer': 'Start Server',
-  'localModelStartAndEnable': 'Start and Enable',
-  'localModelPresetActivated':
-      'Local model {model} is now active in AI Providers.',
-  'localModelServerStarted': 'Local model server started on port {port}',
-  'localModelErrorUrlRequired': 'Model download URL cannot be empty.',
-  'localModelErrorFileNameRequired': 'Saved file name cannot be empty.',
-  'localModelErrorSelectModel': 'Select a downloaded GGUF model first.',
-  'localModelChipArch': 'Arch {value}',
-  'localModelChipRam': 'RAM {value} GB',
-  'localModelChipStorage': 'Free {value} GB',
-  'localModelRuntimeLogsTitle': 'Runtime Logs',
-  'localModelDeleteTitle': 'Delete local model?',
-  'localModelDeleteBody':
-      'This will remove the local model file {model} from the device.',
-  'localModelLibraryTitle': 'Installed Models',
-  'localModelLibraryIntro':
-      'Manage the GGUF files already stored on this phone. You can switch the selected model, start it, enable it in AI Providers, or delete it here.',
-  'localModelLibraryUseSelected': 'Use Selected',
-  'localModelLibraryEmpty': 'No local models have been downloaded yet.',
-  'localModelLibrarySelected': 'Selected',
-  'localModelLibraryConfigured': 'Configured',
-  'localModelLibraryRunning': 'Running',
-  'localModelChatTitle': 'Local Model Chat',
-  'localModelChatIntro':
-      'This page talks directly to the local llama.cpp endpoint on the phone. It is meant for quick testing before you switch back to the main OpenClaw flow.',
-  'localModelChatModelLabel': 'Current model',
-  'localModelChatEmpty':
-      'No messages yet. Type something below to quickly test whether the local model is replying normally.',
-  'localModelChatComposerHint': 'Ask something to test the local model...',
-  'localModelChatSending': 'Thinking...',
-  'localModelChatErrorEmpty': 'Enter a message first.',
-  'localModelChatRequestFailed': 'Request failed: {error}',
-  'localModelChatClearAction': 'Clear Chat',
-  'localModelChatClearTitle': 'Clear this chat?',
-  'localModelChatClearBody':
-      'This only clears the messages on this page. It will not stop the local model service.',
-  'localModelChatSettingsAction': 'Session Settings',
-  'localModelChatSettingsTitle': 'Chat Settings',
-  'localModelChatSettingsIntro':
-      'Move the chat options here so the message area stays cleaner. You can also switch to another saved model config or use a temporary manual config for testing.',
-  'localModelChatStreamToggle': 'Stream Output',
-  'localModelChatStreamToggleHint':
-      'Show the reply while it is being generated.',
-  'localModelChatStreamUnsupportedHint':
-      'This connection currently falls back to normal output even if stream mode stays on.',
-  'localModelChatThinkingToggle': 'Enable Thinking',
-  'localModelChatThinkingToggleHint':
-      'Ask the model to place its thought process in `<think>` blocks when possible.',
-  'localModelChatShowReasoningToggle': 'Show Thinking',
-  'localModelChatShowReasoningToggleHint':
-      'Control whether the `<think>` content is visible in the chat.',
-  'localModelChatHeaderExpandedToggle': 'Keep Top Card Expanded',
-  'localModelChatHeaderExpandedToggleHint':
-      'Turn this off if the top summary card is taking too much space.',
-  'localModelChatSettingStateStreamOn': 'Streaming on',
-  'localModelChatSettingStateStreamOff': 'Streaming off',
-  'localModelChatSettingStateThinkingOn': 'Thinking on',
-  'localModelChatSettingStateThinkingOff': 'Thinking off',
-  'localModelChatSettingStateReasoningOn': 'Thinking visible',
-  'localModelChatSettingStateReasoningOff': 'Thinking hidden',
-  'localModelChatHeaderCollapseAction': 'Collapse Top Card',
-  'localModelChatHeaderExpandAction': 'Expand Top Card',
-  'localModelChatHeaderHint':
-      'This top card can now be collapsed, and more options are available from the settings button in the top right.',
-  'localModelChatHeaderCollapsedHint':
-      'Top card is collapsed. Open it again from the arrow or the settings page.',
-  'localModelChatSessionChanged':
-      'Switched to another chat target. The current chat was cleared.',
-  'localModelChatSessionSourceTitle': 'Chat Source',
-  'localModelChatSourceLocal': 'Local Model',
-  'localModelChatSourceSaved': 'Saved Config',
-  'localModelChatSourceManual': 'Manual Config',
-  'localModelChatSessionBehaviorTitle': 'Behavior',
-  'localModelChatSavedConfigSource': 'Saved provider config',
-  'localModelChatSavedConfigEmpty': 'Pick a saved config first.',
-  'localModelChatSavedConfigLoading': 'Loading saved chat configs...',
-  'localModelChatSavedConfigEmptyHint':
-      'No supported saved chat configs were found yet. Configure an OpenAI-compatible provider first, or switch to manual config below.',
-  'localModelChatSavedConfigPicker': 'Saved model config',
-  'localModelChatSavedConfigUnsupportedHint':
-      '{count} saved provider entries are not shown here because this chat page currently focuses on local and OpenAI-compatible endpoints.',
-  'localModelChatManualSource': 'Manual config',
-  'localModelChatManualCompatibilityLabel': 'Protocol',
-  'localModelChatManualNameLabel': 'Display name',
-  'localModelChatManualHint':
-      'This is only for the current test chat. It does not write anything back into the config file.',
-  'localModelChatToggleHint':
-      'Stream output shows text as it arrives. Enable Thinking asks the model to place its reasoning in `<think>` blocks when possible, and Show Thinking controls whether those blocks are visible on this page.',
-  'localModelChatReasoningLabel': 'Thinking',
-  'localModelChatStopped': 'Generation stopped.',
-  'localModelChatStoppedTag': 'Stopped',
-  'localModelChatBenchmarkAction': 'Benchmark',
-  'localModelChatBenchmarkTitle': 'Latest Speed Test',
-  'localModelChatBenchmarkDone': 'Speed test completed.',
-  'localModelChatBenchmarkFailed': 'Speed test failed: {error}',
-  'localModelChatMetricDuration': 'Total {value}',
-  'localModelChatMetricFirstToken': 'First token {value}',
-  'localModelChatMetricTokensPerSecond': '{value} tok/s',
-  'localModelChatMetricOutputTokens': 'Output {value} tok',
-  'localModelChatMetricOutputTokensEstimated': 'Output ~{value} tok',
-  'packageCpolarGuideTitle': 'Quick Start',
-  'packageCpolarGuideBody':
-      'After installation, open the token page first to get your authtoken, then run the commands below in the terminal to start cpolar and manage tunnels from the local 9200 Web UI.',
   'packageCpolarTokenPage': 'Token Page',
   'packageCpolarOpenDashboard': 'Open Web UI',
-  'packageCpolarCopyCommands': 'Copy Commands',
   'packageCpolarRuntimeTitle': 'Runtime Controls',
   'packageCpolarRuntimeBody':
       'Start cpolar here, then open the local Web UI to sign in. The Web UI writes the token automatically after login.',
@@ -621,7 +383,6 @@ const Map<String, String> appStringsEn = {
   'packageCpolarLocalAccessTitle': 'Local Access URLs',
   'packageCpolarRecentLogsTitle': 'Recent Logs',
   'setupWizardTitle': 'Setup OpenClaw',
-  'setupWizardTitlePrefix': 'Set up',
   'setupWizardStepsTitle': 'Installation steps',
   'setupWizardStepActionDownload': 'Download',
   'setupWizardStepActionExtract': 'Extract',
@@ -631,7 +392,6 @@ const Map<String, String> appStringsEn = {
       'This will download Ubuntu, Node.js, and OpenClaw into a self-contained environment.',
   'setupWizardIntroRunning':
       'Setting up the environment. Keep the app in the foreground.',
-  'setupWizardConfigureApiKeys': 'Configure API Keys',
   'setupWizardRetry': 'Retry Setup',
   'setupWizardBegin': 'Begin Setup',
   'setupWizardSelectVersion': 'OpenClaw Version',
@@ -639,7 +399,6 @@ const Map<String, String> appStringsEn = {
   'setupWizardVersionOffline':
       'The version service is unavailable. Built-in recommended versions are shown and installation can continue.',
   'setupWizardSelectedVersionHint': 'Will install {version} · {size}',
-  'setupWizardRecommended': 'Recommended',
   'setupWizardExperimentalWarning':
       'This is the Experimental channel and will not replace Stable by default. Use it for compatibility testing and keep a backup of existing data.',
   'setupWizardBootstrapResourcesTitle': 'Bootstrap resources',
@@ -667,37 +426,11 @@ const Map<String, String> appStringsEn = {
   'setupWizardBootstrapPickFailed': 'Failed to pick file: {error}',
   'setupWizardBootstrapInvalidUrl':
       'Enter a valid http/https {label} download URL',
-  'setupWizardSampleConfigDialogTitle': 'Built-in sample config available',
-  'setupWizardSampleConfigDialogBody':
-      'A built-in sample config is available for the installed OpenClaw version {version}.\n\nIf you use it, you can skip terminal onboarding and go straight to the dashboard. Afterwards, just update the Base URL, API key, and model from the AI Providers page.',
-  'setupWizardSampleConfigTerminalOnboarding': 'Use terminal onboarding',
-  'setupWizardSampleConfigUseSample': 'Use sample config',
-  'setupWizardSampleConfigAppliedTitle': 'Sample config applied',
-  'setupWizardSampleConfigAppliedBody':
-      'The built-in sample config for OpenClaw {version} has been applied.\n\nYou will go straight to the dashboard next. Open AI Providers there and replace the Base URL, API key, and model with your own values before starting the gateway.',
   'setupWizardSampleConfigGoDashboard': 'Go to dashboard',
-  'setupWizardSampleConfigApplyFailed':
-      'Failed to apply the built-in sample config. Falling back to terminal onboarding: {error}',
   'setupWizardBaseConfigFailed':
       'Failed to write the base configuration. Please retry: {error}',
-  'openClawInstallOptionsSummaryTitle':
-      'Recommended install optimizations are enabled',
-  'openClawInstallOptionsAdvanced': 'Advanced',
-  'openClawInstallOptionsLiveLogs': 'Detailed install logs',
-  'openClawInstallOptionsParallelSummary': 'Parallel build: {value}',
-  'openClawInstallOptionsIgnoreScriptsChip': 'Skip npm scripts',
-  'openClawInstallOptionsTitle': 'OpenClaw install settings',
-  'openClawInstallOptionsDescription':
-      'These recommended optimizations are always on: disable npm audit/fund/progress, keep detailed install logs visible, and enable parallel compilation.',
-  'openClawInstallOptionsParallelLabel': 'Parallel build threads',
   'openClawInstallOptionsParallelAuto': 'Auto (Recommended)',
   'openClawInstallOptionsParallelThreadCount': '{count} threads',
-  'openClawInstallOptionsParallelHint':
-      'Auto mode currently uses up to {count} threads based on your CPU.',
-  'openClawInstallOptionsIgnoreScriptsTitle':
-      'Skip npm scripts (--ignore-scripts)',
-  'openClawInstallOptionsIgnoreScriptsSubtitle':
-      'Experimental. Some OpenClaw versions may skip plugin or runtime dependency setup after install.',
   'setupWizardRequirements':
       'Requires ~500MB of storage and an internet connection',
   'setupWizardOverallProgress': 'Overall installation progress',
@@ -705,28 +438,18 @@ const Map<String, String> appStringsEn = {
   'setupWizardInstallingVersion': 'Version',
   'setupWizardRunningTip':
       'Keep a stable connection and leave the app in the foreground. Some steps may take several minutes.',
-  'setupWizardViewDetails': 'Live details',
   'setupWizardStop': 'Stop install',
   'setupWizardStopConfirmTitle': 'Stop the current installation?',
   'setupWizardStopConfirmBody':
       'The current download or installation process will be terminated. Valid downloaded and extracted files will be kept for reuse next time.',
   'setupWizardStopAction': 'Stop installation',
   'setupWizardInstallHelp': 'Install tips',
-  'setupWizardProgressDetailsTitle': 'Current installation details',
-  'setupWizardProgressDetailsWaiting': 'Waiting for new installation output…',
   'setupWizardInstallHelpTitle': 'What should I know during installation?',
   'setupWizardInstallHelpBody':
       'Keep the network connected and do not force-close the app or clear it from recent apps. Downloads and extraction may appear idle for a while. If installation fails, the error will remain visible and a retry action will be available.',
-  'setupWizardStorageDialogTitle': 'Grant file access before setup',
-  'setupWizardStorageDialogBody':
-      'OpenClaw setup needs file management access before installation starts, so the Ubuntu environment can mount shared storage correctly inside proot. The Android permission page will open next.',
-  'setupWizardStoragePermissionRequired':
-      'File management access is required before setup can start.',
-  'setupWizardOptionalPackages': 'OPTIONAL PACKAGES',
   'setupWizardStepDownloadRootfs': 'Download Ubuntu rootfs',
   'setupWizardStepExtractRootfs': 'Extract rootfs',
   'setupWizardStepInstallNode': 'Install Node.js',
-  'setupWizardStepInstallOpenClaw': 'Install OpenClaw',
   'setupWizardStepInstallOpenClawWithSize': 'Install OpenClaw ({size})',
   'setupWizardStepConfigureBypass': 'Configure Bionic Bypass',
   'setupWizardComplete': 'Setup complete!',
@@ -762,35 +485,9 @@ const Map<String, String> appStringsEn = {
   'onboardingStarting': 'Starting onboarding...',
   'onboardingGoToDashboard': 'Go to Dashboard',
   'onboardingStartFailed': 'Failed to start onboarding: {error}',
-  'onboardingOptionsTitle': 'Choose onboarding steps',
-  'onboardingOptionsBody':
-      'This list mirrors the real `openclaw onboard` flow. Required steps stay locked on, and unchecked optional steps will be skipped with the matching `--skip-*` flags.',
-  'onboardingOptionModel': 'Model and API provider',
-  'onboardingOptionWorkspace': 'Workspace and paths',
-  'onboardingOptionGateway': 'Gateway binding and auth',
-  'onboardingOptionSearch': 'Web search (DuckDuckGo and others)',
-  'onboardingOptionChannels': 'Messaging channels',
-  'onboardingOptionDaemon': 'Daemon installation',
-  'onboardingOptionHealth': 'Health checks',
-  'onboardingOptionUi': 'Web UI',
-  'onboardingOptionSkills': 'Skills',
-  'onboardingStepRequired': 'Required step',
-  'onboardingStepOptional': 'Optional, unchecked means skip',
   'configureTitle': 'OpenClaw Configure',
   'configureStarting': 'Starting configure...',
   'configureStartFailed': 'Failed to start configure: {error}',
-  'configureOptionsTitle': 'Choose sections to configure',
-  'configureOptionsBody':
-      'This list mirrors the official `openclaw configure --section ...` flow. Keep everything checked for the full configure wizard, or uncheck sections you want to skip this time.',
-  'configureSectionModel': 'Model and provider',
-  'configureSectionWorkspace': 'Workspace',
-  'configureSectionWeb': 'Web and search',
-  'configureSectionChannels': 'Messaging channels',
-  'configureSectionGateway': 'Gateway',
-  'configureSectionDaemon': 'Daemon',
-  'configureSectionHealth': 'Health checks',
-  'configureSectionPlugins': 'Plugins',
-  'configureSectionSkills': 'Skills',
   'onboardingTerminalHeading': '=== OpenClaw Onboarding ===',
   'onboardingTerminalIntro': 'Configure your API keys and gateway binding.',
   'onboardingTerminalLoopbackTip':
@@ -822,14 +519,6 @@ const Map<String, String> appStringsEn = {
   'configEditorValidationError': 'JSON invalid',
   'configEditorValidationFailed': 'Validation failed: {error}',
   'configEditorValidationObjectOnly': 'The root JSON value must be an object.',
-  'commandShortcutsTitle': 'Common Commands',
-  'commandShortcutsSubtitle':
-      'Open a terminal or copy one of these commands directly.',
-  'commandShortcutsItemOnboardTitle':
-      'Install daemon and re-run onboarding helpers',
-  'commandShortcutsItemProfileTitle': 'Switch tools profile to full',
-  'commandShortcutsItemConfigureTitle':
-      'Open the interactive OpenClaw configuration flow',
   'nodeTitle': 'Node',
   'nodeConfigurationTitle': 'Node Configuration',
   'nodeGatewayConnection': 'Gateway connection',
@@ -911,17 +600,12 @@ const Map<String, String> appStringsEn = {
   'settingsStorageDialogBody':
       'OpenClaw needs file management access so Ubuntu inside proot can access shared storage such as /sdcard. The Android permission page will open next.',
   'settingsStorageDialogAction': 'Continue',
-  'onboardingStorageDialogTitle': 'Grant file access for onboarding',
-  'onboardingStorageDialogBody':
-      'OpenClaw onboarding needs file management access so Ubuntu can mount shared storage inside proot while you configure API keys and binding. The Android permission page will open next.',
-  'onboardingStoragePermissionRequired':
-      'File management access is required before onboarding can continue.',
-  'configureStorageDialogTitle': 'Grant file access for configuration',
-  'configureStorageDialogBody':
-      'OpenClaw configuration needs file management access so Ubuntu can mount shared storage inside proot while you manage gateway settings. The Android permission page will open next.',
-  'configureStoragePermissionRequired':
-      'File management access is required before configuration can continue.',
   'settingsNode': 'Node',
+  'settingsGateway': 'Gateway',
+  'settingsGatewayPort': 'Gateway port',
+  'settingsGatewayPortSubtitle': 'Port the local gateway listens on. Restart the gateway after changing it.',
+  'settingsGatewayPortInvalid': 'Port must be between 1024 and 65535',
+  'settingsGatewayPortSaved': 'Saved. Restart the gateway to apply.',
   'settingsEnableNode': 'Enable Node',
   'settingsEnableNodeSubtitle': 'Provide device capabilities to the gateway',
   'settingsNodeConfiguration': 'Node Configuration',
@@ -938,17 +622,7 @@ const Map<String, String> appStringsEn = {
   'settingsAdb': 'ADB',
   'settingsCpolar': 'cpolar',
   'settingsMaintenance': 'Maintenance',
-  'settingsExportSnapshot': 'Export Backup',
-  'settingsExportSnapshotSubtitle': 'Export a config file or workspace backup',
   'settingsImportSnapshot': 'Import Backup',
-  'settingsImportSnapshotSubtitle':
-      'Auto-detect config JSON, legacy snapshot JSON, or workspace ZIP',
-  'settingsBackupExportTypeTitle': 'Choose what to export',
-  'settingsBackupExportWorkspace': 'Workspace backup',
-  'settingsBackupExportWorkspaceSubtitle':
-      'Bundle config, memory, and session data from root/.openclaw',
-  'settingsBackupExportConfig': 'Config file',
-  'settingsBackupExportConfigSubtitle': 'Export only openclaw.json',
   'settingsBackupImportConfigWarningTitle': 'Overwrite the current config?',
   'settingsBackupImportConfigWarningBody':
       'This replaces the current openclaw.json. App language, node pairing, auto-start, and other app preferences are not restored. The gateway will be stopped first.',
@@ -995,13 +669,9 @@ const Map<String, String> appStringsEn = {
   'settingsSnapshotSaved': 'Backup exported: {path}',
   'settingsExportFailed': 'Export failed: {error}',
   'settingsBonjourUpdateFailed': 'Failed to update local discovery: {error}',
-  'settingsSnapshotMissing': 'No snapshot found at {path}',
   'settingsSnapshotRestored':
       'Backup {file} restored successfully. Restart the gateway to apply.',
   'settingsImportFailed': 'Import failed: {error}',
-  'settingsSnapshotFileNameTitle': 'Export Snapshot',
-  'settingsSnapshotFileNameLabel': 'File name',
-  'settingsSnapshotFileNameHelper': 'The snapshot will be saved to: {path}',
   'settingsSnapshotFileEmpty': 'The selected backup file is empty.',
   'commonUnknown': 'Unknown',
   'gatewayInstallVersionConfirmTitle': 'Install selected version?',
@@ -1028,9 +698,6 @@ const Map<String, String> appStringsEn = {
   'settingsBackupCenterTitle': 'Backup Center',
   'settingsBackupCenterSubtitle':
       'Import, save, switch, export, and restore backups from one place',
-  'dashboardLocalModelTitle': 'Local Model & Chat',
-  'dashboardLocalModelSubtitle':
-      'Install llama.cpp, manage local models, and open the chat page',
   'backupManagerTitle': 'Backup Center',
   'backupManagerIntro':
       'Keep imported backups here so you can switch or restore them quickly later.',
@@ -1049,62 +716,6 @@ const Map<String, String> appStringsEn = {
   'backupManagerCompatibilityWarning':
       'This backup version does not fully match the current environment. Review before restoring.',
   'backupManagerRestoreAction': 'Restore',
-  'localModelRuntimeSettingsTitle': 'Local Runtime Settings',
-  'localModelRuntimeSettingsIntro':
-      'These limits are soft tuning hints for llama.cpp. They help control heat, memory pressure, and speed on the phone.',
-  'localModelRuntimeSettingsSaved':
-      'Local runtime settings saved. They apply the next time the model starts.',
-  'localModelRuntimeSettingsDeviceTitle': 'Device Reference',
-  'localModelRuntimeSettingsDeviceSummary':
-      'Detected CPU: {cpu} cores | Detected memory: {memory} GB',
-  'localModelRuntimeSettingsCpuTitle': 'CPU Limit',
-  'localModelRuntimeSettingsAuto': 'Auto',
-  'localModelRuntimeSettingsCpuOption': '{value} cores',
-  'localModelRuntimeSettingsCpuLabel': 'Max CPU cores',
-  'localModelRuntimeSettingsCpuHint':
-      'Lower values reduce heat and foreground pressure, but replies may be slower.',
-  'localModelRuntimeSettingsMemoryTitle': 'Memory Soft Limit',
-  'localModelRuntimeSettingsMemoryLabel': 'Memory soft limit',
-  'localModelRuntimeSettingsMemoryHint':
-      'Leave blank to auto-tune. Use GB here, for example 5.8. This is not a hard OS cap, but it guides smaller runtime settings.',
-  'localModelRuntimeSettingsMemoryDetected':
-      'Detected total phone memory is about {value} GB.',
-  'localModelRuntimeSettingsMemoryInvalid':
-      'Enter a number like 5.8, or leave it blank.',
-  'localModelRuntimeSettingsModeTitle': 'Performance Mode',
-  'localModelRuntimeSettingsModeMemorySaver': 'Memory saver',
-  'localModelRuntimeSettingsModeBalanced': 'Balanced',
-  'localModelRuntimeSettingsModePerformance': 'Performance',
-  'localModelRuntimeSettingsModeHint':
-      'The descriptions below explain which mode fits which situation.',
-  'localModelRuntimeSettingsModeMemorySaverDetail':
-      'Most conservative. Lowers threads and batch sizes first. Best when the phone runs hot, memory is tight, or you mainly want stability.',
-  'localModelRuntimeSettingsModeBalancedDetail':
-      'Recommended default. Tries to balance speed, heat, and memory pressure for everyday use on most phones.',
-  'localModelRuntimeSettingsModePerformanceDetail':
-      'More aggressive. Pushes threads and batch sizes higher for speed when possible, but uses more memory and may run hotter.',
-  'localModelOpenRuntimeSettingsAction': 'Resource Settings',
-  'localModelChatAvailableHint':
-      'The local service is already running. You can enter chat directly or switch to another saved model from chat settings.',
-  'localModelChatPreopenHint':
-      'You can open the chat page before starting the local service. If it is not running yet, switch targets in chat settings or come back after starting it.',
-  'localModelDownloadEtaLabel': 'ETA {value}',
-  'localModelDownloadFallbackSource': 'Fallback source',
-  'localModelChatRuntimeNotRunning': 'Local model not started',
-  'localModelChatRuntimeWaiting': 'Reading runtime stats...',
-  'localModelChatRuntimeConnected': 'Model connected',
-  'localModelChatRuntimeUnavailable': 'Runtime stats unavailable',
-  'localModelChatRuntimeMemoryPanelTitle': 'Memory usage',
-  'localModelChatRuntimeMemoryUsage': 'Using {used} / {total}',
-  'localModelChatRuntimeRefreshing': 'Refreshing every second',
-  'localModelChatRuntimeCpu': 'CPU {value}%',
-  'localModelChatRuntimeMemory': 'RAM {value}',
-  'localModelChatRuntimeThreads': 'Threads {value}',
-  'localModelChatRuntimeCores': '~{value} cores',
-  'localModelChatLocalUnavailableHint':
-      'The local model is not running yet. You can start it first, or open chat settings and switch to another saved model.',
-  'localModelChatComposerDisabledHint':
-      'Start the local model first, or switch to another model in chat settings',
   'statusInstalled': 'Installed',
   'statusNotInstalled': 'Not installed',
 };

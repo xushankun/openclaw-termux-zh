@@ -1,6 +1,6 @@
 class AppConstants {
   static const String appName = 'OpenClaw';
-  static const String version = '3.0.1';
+  static const String version = '4.0.0';
   static const String packageName = 'com.junwan666.openclawzh';
 
   /// Matches ANSI escape sequences (e.g. color codes in terminal output).
@@ -38,10 +38,12 @@ class AppConstants {
   static const String rootfsAmd64 = '${ubuntuRootfsUrl}amd64.tar.gz';
   static const String prebuiltRootfsPrefix = 'openclaw-rootfs-$ubuntuCodename';
 
-  // Node.js binary tarball 閳?downloaded directly by Flutter, extracted by Java.
-  // Bypasses curl/gpg/NodeSource which fail inside proot.
-  static const String nodeVersion = '24.18.1';
-  static const String nodeArmv7Version = '22.22.2';
+  // Node.js 二进制包由 Flutter 直接下载、由 Java 解压，
+  // 绕开在 proot 内不可用的 curl/gpg/NodeSource 流程。
+  static const String nodeVersion = '24.22.3';
+  // 32 位 armv7 无法运行 OpenClaw 2026.11（要求 Node >= 24.16），
+  // 仅保留给 2026.7.1 及更早版本使用。
+  static const String nodeArmv7Version = '22.23.5';
   static const String openClawEstimatedSize = '~95 MB';
   static const String nodeBaseUrl =
       'https://nodejs.org/dist/v$nodeVersion/node-v$nodeVersion-linux-';
@@ -51,8 +53,9 @@ class AppConstants {
       '$basicResourceReleaseBaseUrl/openclaw-rootfs-$ubuntuCodename-arm64.tar.gz';
   static const String basicResourceUbuntuRootfsArm64 =
       '$basicResourceReleaseBaseUrl/ubuntu-base-24.04.3-base-arm64.tar.gz';
-  static const String basicResourceNodeArm64 =
-      '$basicResourceReleaseBaseUrl/node-v$nodeVersion-linux-arm64.tar.xz';
+  // GitHub basic-resource 里只归档过 24.18.1 的 tarball，跟随 nodeVersion
+  // 拼接会产生 404，因此这里直接指向 nodejs.org 官方源（与运行时安装同源）。
+  static const String basicResourceNodeArm64 = '${nodeBaseUrl}arm64.tar.xz';
 
   static bool isArmv7Arch(String arch) {
     final normalized = arch.trim().toLowerCase();

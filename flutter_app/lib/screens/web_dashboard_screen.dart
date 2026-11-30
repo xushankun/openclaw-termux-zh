@@ -7,11 +7,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../l10n/app_localizations.dart';
-import '../constants.dart';
 import '../services/dashboard_url_resolver.dart';
 import '../services/gateway_auth_config_service.dart';
 import '../services/native_bridge.dart';
 import '../services/preferences_service.dart';
+import '../services/gateway_endpoint.dart';
 
 class WebDashboardScreen extends StatefulWidget {
   final String? url;
@@ -188,21 +188,25 @@ class _WebDashboardScreenState extends State<WebDashboardScreen> {
       await prefs.init();
       url = prefs.dashboardUrl;
     }
+    // A stored URL still carries the port that was active when it was saved.
+    // Rebase it onto the currently configured gateway port before resolving.
+    url = DashboardUrlResolver.rebaseLoopbackUrl(url, GatewayEndpoint.baseUri);
+
     var resolvedUrl = DashboardUrlResolver.normalizeDashboardUrl(
       url,
-      baseUri: Uri.parse(AppConstants.gatewayUrl),
+      baseUri: GatewayEndpoint.baseUri,
     );
 
     if (!DashboardUrlResolver.hasToken(resolvedUrl)) {
       final configuredUrl = await GatewayAuthConfigService.readDashboardUrl(
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       if (configuredUrl != null && configuredUrl.isNotEmpty) {
         resolvedUrl = configuredUrl;
       }
     }
 
-    resolvedUrl ??= AppConstants.gatewayUrl;
+    resolvedUrl ??= GatewayEndpoint.url;
     final candidates = _buildCandidateUrls(resolvedUrl);
     if (!mounted) {
       return;
@@ -261,11 +265,11 @@ class _WebDashboardScreenState extends State<WebDashboardScreen> {
 
     final normalizedCurrent = DashboardUrlResolver.normalizeDashboardUrl(
       current,
-      baseUri: Uri.parse(AppConstants.gatewayUrl),
+      baseUri: GatewayEndpoint.baseUri,
     );
     final normalizedUrl = DashboardUrlResolver.normalizeDashboardUrl(
       url,
-      baseUri: Uri.parse(AppConstants.gatewayUrl),
+      baseUri: GatewayEndpoint.baseUri,
     );
 
     if (normalizedCurrent == normalizedUrl) {

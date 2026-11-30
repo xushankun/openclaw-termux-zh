@@ -95,5 +95,23 @@ void main() {
 
       expect(url, 'http://127.0.0.1:18789/#token=deadbeefcafe');
     });
+
+    test('rebaseLoopbackUrl 把旧端口的本机地址改到当前端口', () {
+      final url = DashboardUrlResolver.rebaseLoopbackUrl(
+        'http://127.0.0.1:18789/#token=deadbeefcafe',
+        Uri.parse('http://127.0.0.1:19089'),
+      );
+
+      expect(url, 'http://127.0.0.1:19089/#token=deadbeefcafe');
+    });
+
+    test('rebaseLoopbackUrl 保留远端主机地址', () {
+      final url = DashboardUrlResolver.rebaseLoopbackUrl(
+        'https://openclaw.local:18789/#token=deadbeefcafe',
+        Uri.parse('http://127.0.0.1:19089'),
+      );
+
+      expect(url, 'https://openclaw.local:18789/#token=deadbeefcafe');
+    });
   });
 }

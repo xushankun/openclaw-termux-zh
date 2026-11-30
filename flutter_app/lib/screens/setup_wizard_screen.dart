@@ -1548,7 +1548,9 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
                 OpenClawNodeValidationStatus.unsupported) ...[
               const SizedBox(height: 6),
               Text(
-                l10n.t('openClawNodeRuntimeUnsupported'),
+                l10n.t('openClawNodeRuntimeUnsupported', {
+                  'requirement': selectedRelease.nodeRequirement ?? 'unknown',
+                }),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.error,
                   fontWeight: FontWeight.w700,
@@ -1903,7 +1905,7 @@ class _BootstrapResourceConfigScreenState
               urlController: _nodeArchiveUrlController,
               fileController: _nodeArchiveFileController,
               localPath: _nodeArchivePath,
-              urlHint: 'node-v24.18.1-linux-arm64.tar.xz',
+              urlHint: 'node-v24.22.3-linux-arm64.tar.xz',
             ),
             const SizedBox(height: 20),
             FilledButton.icon(

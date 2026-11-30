@@ -10,6 +10,7 @@ import 'preferences_service.dart';
 import 'dashboard_url_resolver.dart';
 import 'message_platform_config_service.dart';
 import 'provider_config_service.dart';
+import 'gateway_endpoint.dart';
 
 class GatewayService {
   Timer? _healthTimer;
@@ -126,7 +127,7 @@ class GatewayService {
 
   Future<String?> _readConfiguredDashboardUrl() async {
     return GatewayAuthConfigService.readDashboardUrl(
-      baseUri: Uri.parse(AppConstants.gatewayUrl),
+      baseUri: GatewayEndpoint.baseUri,
     );
   }
 
@@ -211,11 +212,11 @@ class GatewayService {
       final configuredDashboardUrl = await _readConfiguredDashboardUrl();
       final persistedDashboardUrl = DashboardUrlResolver.normalizeDashboardUrl(
         prefs.dashboardUrl,
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       final currentDashboardUrl = DashboardUrlResolver.normalizeDashboardUrl(
         _state.dashboardUrl,
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       final dashboardUrl = configuredDashboardUrl ??
           currentDashboardUrl ??
@@ -294,13 +295,13 @@ class GatewayService {
       }
       final currentDashboardUrl = DashboardUrlResolver.normalizeDashboardUrl(
         _state.dashboardUrl,
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       String? dashboardUrl;
       final cleanLog = _cleanForUrl(normalizedLog);
       final resolvedUrl = DashboardUrlResolver.extractDashboardUrlFromText(
         cleanLog,
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       if (resolvedUrl != null) {
         dashboardUrl = resolvedUrl;
@@ -327,7 +328,7 @@ class GatewayService {
     try {
       final normalizedUrl = DashboardUrlResolver.normalizeDashboardUrl(
         dashboardUrl,
-        baseUri: Uri.parse(AppConstants.gatewayUrl),
+        baseUri: GatewayEndpoint.baseUri,
       );
       if (normalizedUrl == null) {
         return;
@@ -385,7 +386,7 @@ class GatewayService {
 
     final normalizedCurrent = DashboardUrlResolver.normalizeDashboardUrl(
       _state.dashboardUrl,
-      baseUri: Uri.parse(AppConstants.gatewayUrl),
+      baseUri: GatewayEndpoint.baseUri,
     );
     if (configuredDashboardUrl != normalizedCurrent) {
       await _persistDashboardUrl(
@@ -426,7 +427,7 @@ class GatewayService {
     final prefs = PreferencesService();
     await prefs.init();
 
-    final candidateUris = <Uri>{Uri.parse(AppConstants.gatewayUrl)};
+    final candidateUris = <Uri>{GatewayEndpoint.baseUri};
 
     void addCandidate(String? value) {
       if (value == null || value.isEmpty) {
@@ -640,7 +641,7 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
       }
       _startingAt = DateTime.now();
       _subscribeLogs();
-      await NativeBridge.startGateway();
+      await NativeBridge.startGateway(port: GatewayEndpoint.port);
       _startHealthCheck();
       unawaited(_bootstrapDashboardUrlFromConfig());
     } catch (e) {
@@ -767,7 +768,7 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
   }
 
   Future<http.Response> _probeGatewayHealth() async {
-    final uri = Uri.parse(AppConstants.gatewayUrl);
+    final uri = GatewayEndpoint.baseUri;
 
     try {
       return await http.head(uri).timeout(const Duration(seconds: 3));

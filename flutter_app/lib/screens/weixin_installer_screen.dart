@@ -37,7 +37,7 @@ class _WeixinInstallerScreenState extends State<WeixinInstallerScreen> {
   final _screenshotKey = GlobalKey();
 
   static final _anyUrlRegex = RegExp(r'https?://[^\s<>\[\]"' "'" r'\)]+');
-  static final _boxDrawing = RegExp(r'[鈹傗敜鈹溾敩鈹粹敿鈺暞鈺扳暛鈹€鈺屸暣鈺垛攲鈹愨敂鈹樷棁鈼哴+]');
+  static final _boxDrawing = RegExp(r'[\u2500-\u257F]');
   static const _fontFallback = [
     'monospace',
     'Noto Sans Mono',

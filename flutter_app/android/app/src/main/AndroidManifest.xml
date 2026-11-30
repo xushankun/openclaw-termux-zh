@@ -27,7 +27,7 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <application
-        android:label="OpenClaw"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true"
@@ -83,11 +83,6 @@
 
         <service
             android:name=".CpolarForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse" />
-
-        <service
-            android:name=".LocalModelForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse" />
 

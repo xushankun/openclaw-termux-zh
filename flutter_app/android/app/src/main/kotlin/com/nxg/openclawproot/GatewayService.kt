@@ -33,11 +33,18 @@ class GatewayService : Service() {
         var isRunning = false
             private set
         var logSink: EventChannel.EventSink? = null
+        const val DEFAULT_GATEWAY_PORT = 18789
+        private const val EXTRA_PORT = "port"
+
+        /** Port the gateway is expected to listen on; kept in sync with the
+         *  service instance so port probes keep working after a restart. */
+        @Volatile private var activePort: Int = DEFAULT_GATEWAY_PORT
+
         private var instance: GatewayService? = null
         private val mainHandler = Handler(Looper.getMainLooper())
 
         private fun isGatewayPortResponding(
-            port: Int = 18789,
+            port: Int = instance?.port ?: activePort,
             timeoutMs: Int = 150,
         ): Boolean {
             return try {
@@ -75,8 +82,10 @@ class GatewayService : Service() {
             return false
         }
 
-        fun start(context: Context) {
+        fun start(context: Context, port: Int = DEFAULT_GATEWAY_PORT) {
+            activePort = port
             val intent = Intent(context, GatewayService::class.java)
+            intent.putExtra(EXTRA_PORT, port)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
@@ -198,6 +207,8 @@ class GatewayService : Service() {
     }
 
     private var gatewayProcess: Process? = null
+    /** Port this service instance was asked to serve. */
+    private var port: Int = DEFAULT_GATEWAY_PORT
     private var wakeLock: PowerManager.WakeLock? = null
     private var restartCount = 0
     private val maxRestarts = 5
@@ -226,6 +237,8 @@ class GatewayService : Service() {
             updateNotificationRunning()
             return START_STICKY
         }
+        port = intent?.getIntExtra(EXTRA_PORT, activePort) ?: activePort
+        activePort = port
         stopping = false
         acquireWakeLock()
         startGateway()
@@ -240,9 +253,9 @@ class GatewayService : Service() {
         super.onDestroy()
     }
 
-    /** Check if gateway port is already in use (another instance running). */
-    private fun isPortInUse(port: Int = 18789): Boolean {
-        return isGatewayPortResponding(port, timeoutMs = 1000)
+    /** Check if the configured gateway port is already in use (another instance running). */
+    private fun isPortInUse(targetPort: Int = port): Boolean {
+        return isGatewayPortResponding(targetPort, timeoutMs = 1000)
     }
 
     private fun startGateway() {
@@ -260,7 +273,7 @@ class GatewayService : Service() {
                 // Check if an existing gateway is already listening on the port.
                 // Moved inside thread to avoid blocking the main thread (#60).
                 if (isPortInUse()) {
-                    emitLog("[INFO] Gateway already running on port 18789, adopting existing instance")
+                    emitLog("[INFO] Gateway already running on port $port, adopting existing instance")
                     updateNotificationRunning()
                     startUptimeTicker()
                     startWatchdog()
@@ -274,7 +287,7 @@ class GatewayService : Service() {
 
                 // Recreate all directories (config, tmp, home, lib, proc/sys fakes)
                 // in case Android cleared them after an app update (#40).
-                // This must run before proot 鈥?it needs bind-mount targets.
+                // This must run before proot —it needs bind-mount targets.
                 val bootstrapManager = BootstrapManager(applicationContext, filesDir, nativeLibDir)
                 try {
                     bootstrapManager.setupDirectories()
@@ -328,10 +341,10 @@ class GatewayService : Service() {
                 // Abort if stop was requested during setup
                 if (stopping) return@Thread
 
-                // Final check right before launch 鈥?another instance may have
+                // Final check right before launch —another instance may have
                 // started between the first check and now
                 if (isPortInUse()) {
-                    emitLog("Gateway already running on port 18789, skipping launch")
+                    emitLog("Gateway already running on port $port, skipping launch")
                     updateNotificationRunning()
                     startUptimeTicker()
                     startWatchdog()
@@ -342,7 +355,7 @@ class GatewayService : Service() {
                 synchronized(lock) {
                     if (stopping) return@Thread
                     processStartTime = System.currentTimeMillis()
-                    gatewayProcess = pm.startProotProcess("openclaw gateway --verbose")
+                    gatewayProcess = pm.startProotProcess("openclaw gateway --verbose --port $port")
                 }
                 updateNotificationRunning()
                 emitLog("[INFO] Gateway process spawned")
@@ -362,7 +375,7 @@ class GatewayService : Service() {
                     } catch (_: Exception) {}
                 }.start()
 
-                // Read stderr 鈥?log all lines on first attempt for debugging visibility
+                // Read stderr —log all lines on first attempt for debugging visibility
                 val stderrReader = BufferedReader(InputStreamReader(proc.errorStream))
                 val currentRestartCount = restartCount
                 Thread {
@@ -389,7 +402,7 @@ class GatewayService : Service() {
                 // If stop was requested, don't auto-restart
                 if (stopping) return@Thread
 
-                // If the gateway ran for >60s, it was a transient crash 鈥?reset counter
+                // If the gateway ran for >60s, it was a transient crash —reset counter
                 if (uptimeMs > 60_000) {
                     restartCount = 0
                 }
@@ -501,12 +514,12 @@ class GatewayService : Service() {
             var consecutivePortMisses = 0
             var portWarningActive = false
             try {
-                // Wait 45s before first check 鈥?give the process time to start
+                // Wait 45s before first check —give the process time to start
                 Thread.sleep(45_000)
                 while (!Thread.interrupted() && isRunning && !stopping) {
                     val proc = gatewayProcess
                     if (proc != null && !proc.isAlive) {
-                        // Process died 鈥?the waitFor() thread should handle restart,
+                        // Process died —the waitFor() thread should handle restart,
                         // but update the flag in case it's stuck
                         emitLog("[WARN] Watchdog: gateway process not alive")
                         break
@@ -518,7 +531,7 @@ class GatewayService : Service() {
                         val portResponding = isPortInUse()
                         if (portResponding) {
                             if (portWarningActive) {
-                                emitLog("[INFO] Watchdog: port 18789 responding again")
+                                emitLog("[INFO] Watchdog: port $port responding again")
                             }
                             observedResponsivePort = true
                             consecutivePortMisses = 0
@@ -526,7 +539,7 @@ class GatewayService : Service() {
                         } else if (observedResponsivePort) {
                             consecutivePortMisses++
                             if (consecutivePortMisses >= 2 && !portWarningActive) {
-                                emitLog("[WARN] Watchdog: port 18789 not responding")
+                                emitLog("[WARN] Watchdog: port $port not responding")
                                 portWarningActive = true
                             }
                         }
@@ -564,11 +577,11 @@ class GatewayService : Service() {
     }
 
     private fun updateNotificationRunning() {
-        updateNotification("Running on port 18789 \u2022 ${formatUptime()}")
+        updateNotification("Running on port $port \u2022 ${formatUptime()}")
     }
 
     /** Emit a log message to the Flutter EventChannel.
-     *  MUST post to main thread 鈥?EventSink.success() is not thread-safe. */
+     *  MUST post to main thread —EventSink.success() is not thread-safe. */
     private fun emitLog(message: String) {
         try {
             val formatted = normalizeLogLine(message)

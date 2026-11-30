@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
 import 'providers/locale_provider.dart';
@@ -66,19 +65,6 @@ class OpenClawApp extends StatelessWidget {
             }
 
             for (final deviceLocale in deviceLocales ?? const <Locale>[]) {
-              if (deviceLocale.languageCode == 'zh' &&
-                  deviceLocale.scriptCode == null) {
-                final country = deviceLocale.countryCode?.toUpperCase();
-                if (country == 'TW' || country == 'HK' || country == 'MO') {
-                  for (final supportedLocale in supportedLocales) {
-                    if (supportedLocale.languageCode == 'zh' &&
-                        supportedLocale.scriptCode == 'Hant') {
-                      return supportedLocale;
-                    }
-                  }
-                }
-              }
-
               for (final supportedLocale in supportedLocales) {
                 if (supportedLocale.languageCode == deviceLocale.languageCode &&
                     supportedLocale.scriptCode == deviceLocale.scriptCode &&
@@ -121,7 +107,7 @@ class OpenClawApp extends StatelessWidget {
 
   ThemeData _buildDarkTheme() {
     final base = ThemeData.dark(useMaterial3: true);
-    final textTheme = GoogleFonts.interTextTheme(base.textTheme);
+    final textTheme = base.textTheme;
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.darkBg,
@@ -146,7 +132,7 @@ class OpenClawApp extends StatelessWidget {
         scrolledUnderElevation: 0,
         backgroundColor: AppColors.darkBg,
         foregroundColor: Colors.white,
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w700,
           color: Colors.white,
@@ -217,7 +203,7 @@ class OpenClawApp extends StatelessWidget {
       dialogBackgroundColor: AppColors.darkSurface,
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.darkSurfaceAlt,
-        contentTextStyle: GoogleFonts.inter(color: Colors.white),
+        contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
           side: const BorderSide(color: AppColors.darkBorder),
@@ -238,7 +224,7 @@ class OpenClawApp extends StatelessWidget {
 
   ThemeData _buildLightTheme() {
     final base = ThemeData.light(useMaterial3: true);
-    final textTheme = GoogleFonts.interTextTheme(base.textTheme);
+    final textTheme = base.textTheme;
 
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.lightBg,
@@ -263,10 +249,10 @@ class OpenClawApp extends StatelessWidget {
         scrolledUnderElevation: 0,
         backgroundColor: AppColors.lightBg,
         foregroundColor: const Color(0xFF0A0A0A),
-        titleTextStyle: GoogleFonts.inter(
+        titleTextStyle: const TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: const Color(0xFF0A0A0A),
+          color: Color(0xFF0A0A0A),
         ),
       ),
       cardColor: AppColors.lightBg,
@@ -334,7 +320,7 @@ class OpenClawApp extends StatelessWidget {
       dialogBackgroundColor: AppColors.lightBg,
       snackBarTheme: SnackBarThemeData(
         backgroundColor: const Color(0xFF0A0A0A),
-        contentTextStyle: GoogleFonts.inter(color: Colors.white),
+        contentTextStyle: const TextStyle(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8),
         ),

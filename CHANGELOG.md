@@ -1,5 +1,64 @@
 # Changelog
 
+## v4.0.0 - 轻量化改造
+
+### 破坏性变更
+
+- **移除本地模型**：删除 llama.cpp 安装、GGUF 模型目录、本地对话与相关原生前台服务，共移除约 1 万行代码。
+- **语言收敛**：仅保留简体中文与英文，默认简体中文；日语与繁体中文因完整度不足移除，相关区域回退简体中文。
+- **不再内置运行环境**：APK 不再打包 Ubuntu RootFS、Node.js 与 OpenClaw，改为首次初始化时下载；安装包体积从 331 MB 级降到 **13.4 MB**（实测）。
+- **移除遗留 Node CLI**：不再发布 `openclawx` npm 包。
+- **AI 提供商收敛**：新建入口只保留 DeepSeek、小米 MiMo 与自定义 OpenAI 兼容端点。
+
+### 构建
+
+- 开启 R8 代码压缩与资源压缩（`minifyEnabled` + `shrinkResources`）：字节码 11 MB → 约 3.3 MB，APK 28.2 MB → 13.4 MB。
+- 新增 `android/app/proguard-rules.pro`：为 `zstd-jni`（JNI 符号）、Apache Commons Compress（ServiceLoader/反射探测）、`usb_serial`（反射 `ActivityThread`）保留必要类与成员。
+- Gradle `8.11.1` → `8.14`，AGP `8.9.1` → `8.11.1`，Kotlin `2.1.20` → `2.2.20`，消除 Flutter 3.44.7 的"即将不再支持"告警。
+- 关闭 Jetifier（依赖已全量 AndroidX），开启 Gradle 构建缓存；并行执行保持关闭（Flutter 生成的 `evaluationDependsOn(":app")` 会与之死锁）。
+- 新增 `appIdSuffix` 开关：在 `android/gradle.properties` 取消注释即可产出独立包名的共存版，用于同机保留正式版做对比测试。
+- CI 超时上限 30 → 45 分钟，构建缓存键纳入 `gradle.properties` 与混淆规则；产物名去掉 `-full` 后缀。
+
+### 发布流程
+
+- CI 同时产出正式包与共存包：`OpenClaw-v<version>-arm64-v8a.apk` 与 `OpenClaw-v<version>-arm64-v8a-side.apk`。
+- 共存包构建前会校验 `appIdSuffix=.v4` 是否真的生效，避免误产出两个相同包名的产物。
+- 修正 CI 中的过时命名：`Build APK & AAB` → `Build APK`，`Build ARM64 full APK` → `Build ARM64 APK`。
+
+### 网关
+
+- 新增「设置 → 网关 → 网关端口」，可修改本地网关监听端口（默认 `18789`，范围 1024–65535），改完重启网关生效。
+- 启动命令改为 `openclaw gateway --verbose --port <port>`；健康检查、看板地址、WebView、看门狗、前台通知全部改为跟随该端口，不再写死。
+- 同机运行多个实例时，各实例端口建议相差 ≥120，避免派生端口（浏览器控制 base+2、canvas base+4）冲突。
+
+### 依赖与插件
+
+- QQ Bot 插件由 `@latest` 改为固定 `@tencent-connect/openclaw-qqbot@2.0.4`。
+- 微信安装器固定为 `@tencent-weixin/openclaw-weixin-cli@2.1.4`。
+- 新增 [运行时依赖与版本策略](docs/runtime-dependencies.zh.md)。
+
+### 运行环境
+
+- OpenClaw 升级到 `2026.11.12`（npm 最新稳定版）。
+- Node.js 升级到 `24.22.3`（LTS Krypton），npm `11.19.1`。
+- 32 位 armv7 因 Node 24 不再提供 `linux-armv7l` 构建，只能停留在 `2026.7.1` 及更早版本。
+
+### 升级链路加固
+
+- npm 安装优先走 `registry.npmmirror.com`，失败自动回退 `registry.npmjs.org`；版本元数据查询同样改为国内优先。
+- 安装前检查可用空间：全新安装要求 1.0 GB、版本切换要求 1.4 GB，不足时直接提示所需与剩余容量，避免下载到一半才 `ENOSPC`。
+- Node 运行时不可用的提示改为展示该版本要求的 engines 范围，不再只有笼统说明；校验在版本列表渲染时即完成，点击前就能看到。
+
+### 修复
+
+- 版本策略中 `knownLatestVersion` 长期停在 `2026.7.1`，导致最新版被标记为"历史版本"，现与新稳定版同步。
+- 环境恢复页不再硬编码内置版本号，改为读取运行时清单；无内置运行时则隐藏该入口。
+- 移除 `google_fonts` 运行时下载 Inter 字体，改用系统字体，避免国内网络下首屏字体回退。
+- 修复 3 处 GBK/UTF-8 转换损坏的注释与正则。
+- 修复初始化向导"使用 GitHub 默认值"时 Node 归档地址返回 404：该地址原本按 `nodeVersion` 拼接到 `basic-resource` release，但该 release 只归档过 `24.18.1`，现改为指向 nodejs.org 官方源。
+- 修正发布说明中"OpenClaw 2026.7.1 → 2026.11.12"的表述：v3.0.1 内置的是 `2026.3.23`，`2026.7.1` 只是其可在应用内升级到的上限。
+- 仓库清理：删除 198 MB 遗留离线缓存、308 MB 运行时归档、13.5 MB 架构图（转为 109 KB WebP）与 4 张零引用图片。
+
 ## v3.0.1 - AI 配置、消息平台安装流程与本地模型修复
 
 ### 关键改动

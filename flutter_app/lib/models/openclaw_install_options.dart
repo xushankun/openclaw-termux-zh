@@ -6,14 +6,13 @@ import 'openclaw_version_policy.dart';
 
 const String defaultRecommendedOpenClawReleaseVersion =
     OpenClawReleasePolicy.stableVersion;
-const Set<String> recommendedOpenClawReleaseVersions = {
-  '2026.3.13',
-  OpenClawReleasePolicy.stableVersion,
-  OpenClawReleasePolicy.knownLatestVersion,
-};
 
+/// 稳定版与最新版当前指向同一个版本，直接逐项比较即可，
+/// 用集合会因为重复元素触发 analyzer 告警。
 bool isRecommendedOpenClawReleaseVersion(String version) {
-  return recommendedOpenClawReleaseVersions.contains(version);
+  return version == '2026.3.13' ||
+      version == OpenClawReleasePolicy.stableVersion ||
+      version == OpenClawReleasePolicy.knownLatestVersion;
 }
 
 String formatOpenClawReleaseLabel(

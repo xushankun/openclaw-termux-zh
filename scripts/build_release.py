@@ -257,7 +257,8 @@ def collect_artifacts(version: str, output_dir: Path, skip_split: bool, skip_aab
     bundle_root = FLUTTER_DIR / "build" / "app" / "outputs" / "bundle" / "release"
 
     arm64_source = apk_root / ARM64_ARTIFACT
-    arm64_target = output_dir / f"OpenClaw-v{version}-arm64-v8a-full.apk"
+    # 轻量包不再内置运行环境，产物名去掉 full 后缀。
+    arm64_target = output_dir / f"OpenClaw-v{version}-arm64-v8a.apk"
     copy_if_exists(arm64_source, arm64_target, copied_files)
 
     doc_source = DOCS_DIR / f"release-v{version}.zh.md"

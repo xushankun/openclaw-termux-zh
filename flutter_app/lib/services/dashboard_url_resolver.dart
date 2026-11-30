@@ -34,6 +34,31 @@ class DashboardUrlResolver {
         .toString();
   }
 
+  /// Rewrites a loopback dashboard URL onto [baseUri] so a stored URL keeps
+  /// working after the gateway port changes. Non-loopback hosts are returned
+  /// unchanged, since they may point at a remote gateway on purpose.
+  static String? rebaseLoopbackUrl(String? value, Uri baseUri) {
+    if (value == null || value.trim().isEmpty) {
+      return null;
+    }
+    final uri = Uri.tryParse(_trimCandidate(value.trim()));
+    if (uri == null) {
+      return value;
+    }
+    final host = uri.host.toLowerCase();
+    final isLoopback = host == '127.0.0.1' ||
+        host == 'localhost' ||
+        host == '::1' ||
+        host.isEmpty;
+    if (!isLoopback) {
+      return value;
+    }
+    final token = extractToken(value);
+    return token == null
+        ? dashboardBaseUri(baseUri).toString()
+        : buildDashboardUrl(baseUri, token);
+  }
+
   static String? normalizeDashboardUrl(String? value, {Uri? baseUri}) {
     if (value == null || value.trim().isEmpty) {
       return null;

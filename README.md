@@ -5,9 +5,9 @@
     <a href="README.md">简体中文</a> | <a href="docs/README_en.md">English</a>
   </p>
   <p>面向中文用户维护与分发的 OpenClaw Android 独立整合版本</p>
-  <p>内置 Ubuntu RootFS、Node.js 与 OpenClaw 完整运行环境，重点优化中文文档、移动端配置体验与 Android 原生集成。</p>
+  <p>按需部署 Ubuntu RootFS、Node.js 与 OpenClaw 运行环境，重点优化中文文档、移动端配置体验与 Android 原生集成。</p>
   <p>
-    <img src="https://img.shields.io/badge/Release-v3.0.1-2563EB?style=for-the-badge" alt="Release v3.0.1" />
+    <img src="https://img.shields.io/badge/Release-v4.0.0-2563EB?style=for-the-badge" alt="Release v4.0.0" />
     <img src="https://img.shields.io/github/stars/JunWan666/openclaw-termux-zh?style=for-the-badge&logo=github" alt="GitHub stars" />
     <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License" />
@@ -42,24 +42,32 @@
 
 > [!IMPORTANT]
 > - **本仓库不是 OpenClaw 官方 Android 发布渠道，升级前请自行评估兼容性与风险**。
-> - v3.0.0 ARM64 完整版 APK 内置 Ubuntu RootFS、Node.js 与 OpenClaw 2026.3.23；首次初始化从安装包本地部署，不下载这些核心组件。
-> - v3.0.0 启用新的长期正式签名，不能覆盖安装 2.x。旧用户必须先导出备份，再卸载旧版、安装 3.0.0 并导入备份。
+> - **本版本不内置运行环境**：APK 只包含应用本体，Ubuntu RootFS、Node.js 与 OpenClaw 在首次初始化时联网获取。首次安装需要可用的网络与约 1.5 GB 空闲空间。
+> - v3.0.0 启用新的长期正式签名，不能覆盖安装 2.x。旧用户必须先导出备份，再卸载旧版、安装新版本并导入备份。
 > - 导入配置或工作目录备份时，会覆盖当前 `/root/.openclaw` 下的核心数据；恢复前请先确认自己是否需要另做备份。
 > - 节点能力中的 `Canvas` 目前仍是未实现状态，README 会展示能力规划，但这项功能现在不能当成已可用能力使用。
 > - 如果要长时间运行 Gateway、做局域网访问或后台保持会话，建议**关闭系统电池优化**，并正确授予存储等必要权限。
 
+## v4.0.0 变更
+
+- **移除本地模型**：不再包含 llama.cpp 安装、GGUF 模型管理、本地对话页与相关原生服务。
+- **语言收敛为中英双语**，默认简体中文；日语与繁体中文因翻译完整度不足已移除，相关区域回退到简体中文。
+- **轻量化打包**：不再把 300 MB 级运行环境塞进 APK，仓库与安装包体积大幅下降。
+- **运行环境升级**：Node.js `24.22.3`、npm `11.19.1`、OpenClaw `2026.11.12`。
+- **移除遗留 Node CLI**：仓库不再提供 `openclawx` npm 命令，仅保留 Android 应用。
+- **AI 提供商收敛**：新建入口只保留 DeepSeek、小米 MiMo 与自定义 OpenAI 兼容端点；其余预设不再展示，已有配置仍可正常读取。
+- **插件版本固定**：QQ Bot 插件固定 `@tencent-connect/openclaw-qqbot@2.0.4`，微信安装器固定 `@2.1.4`，避免 `@latest` 引入不兼容。
+
 ## 功能亮点
 
-- 一键安装 Android 独立运行环境：Ubuntu RootFS、Node.js、OpenClaw；大体积运行时资源默认从外部下载，显著降低 APK 体积。
+- 一键安装 Android 独立运行环境：Ubuntu RootFS、Node.js、OpenClaw 按需下载与部署，APK 保持精简。
 - 中文首页与安装向导，可直接选择 OpenClaw 版本并完成初始化。
-- 新增独立的“预构建资源配置”页，可分别填写预构建 RootFS、Ubuntu base RootFS、Node.js 三个资源链接，或分别选择本地压缩包。
-- AI 提供商管理、消息平台接入、可选组件安装、节点能力配置。
-- 首页快捷操作新增“本地模型和对话”与“备份中心”，更适合手机上直接操作。
-- 支持在手机上安装 `llama.cpp`、下载和管理 GGUF 模型、写入本地 Provider 预设，并直接进入本地对话页测试。
-- 本地对话页支持流式输出、思考开关、Markdown 渲染、停止生成、折叠头部、内存占用查看和切换其他已保存模型配置。
+- 独立的“预构建资源配置”页，可分别填写预构建 RootFS、Ubuntu base RootFS、Node.js 三个资源链接，或分别选择本地压缩包。
+- AI 提供商管理（DeepSeek / 小米 MiMo / 自定义兼容端点）、消息平台接入、可选组件安装、节点能力配置。
+- 网关端口可配置（设置 → 网关），默认 `18789`；同机运行多个实例时各用各的端口。
 - 支持配置文件编辑、对话日志查看、备份导出、备份库切换与工作目录恢复。
 - 支持局域网访问说明、节点日志复制、结构化对话日志展示等移动端优化。
-- 支持全架构 APK 打包，便于真机与模拟器测试。
+- 支持 ARM64 APK 打包，便于真机测试。
 
 ## OpenClaw 版本通道与兼容性
 
@@ -67,9 +75,8 @@
 
 | 通道 | OpenClaw 版本 | 默认行为 | Gateway 协议 | Node.js |
 | --- | --- | --- | --- | --- |
-| 内置稳定版 | `2026.3.23` | APK 本地恢复；不下载、不运行 npm install | 兼容 v3 | ARM64 使用已验证的 `24.18.1` |
-| 当前最新正式版 | `2026.7.1` | 标记“最新 · 推荐”，首次升级需要联网 | 优先 v4，仅在明确协议不匹配时安全降级 | 要求 `>=22.22.3 <23 || >=24.15.0 <25 || >=25.9.0` |
-| 历史版本 | npm 中 `2026.3.13` 及之后的其他版本 | 继续允许手动选择，不标记为 Stable/Experimental；更早版本不再显示 | 依据服务端能力协商 | 安装前按完整 `engines.node` 范围校验 |
+| 推荐稳定版 | `2026.11.12` | 标记“推荐”；通过 npm 安装 | 兼容 v4 | ARM64 使用 `24.22.3` |
+| 历史版本 | npm 中 `2026.3.13` 及之后的其他版本 | 允许手动选择，不标记 Stable/Experimental；更早版本不再显示 | 依据服务端能力协商 | 安装前按完整 `engines.node` 范围校验 |
 
 版本和运行时兼容层还包含以下保护：
 
@@ -123,7 +130,7 @@
 下面是这个整合版的大致结构：
 
 <div align="center">
-  <img src="assets/architecture.png" alt="OpenClaw 中文整合版架构图" width="100%" />
+  <img src="assets/architecture.webp" alt="OpenClaw 中文整合版架构图" width="100%" />
 </div>
 
 可以简单理解为：
@@ -135,50 +142,76 @@
 
 ## 当前正式发布版本
 
-- 版本：`v3.0.1`
+- 当前版本：`v4.0.0`（轻量包，不内置运行时；`versionCode 2083`）
+- 上一个正式版本：`v3.0.1`（内置运行时版本，已归档）
 - 发布说明：[release/v3.0.1/Release.zh.md](release/v3.0.1/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
-- v3.0.1 发布页：<https://github.com/JunWan666/openclaw-termux-zh/releases/tag/v3.0.1>
 
-> v2.0.3 Release 已撤回。v3.0.1 当前只发布 ARM64 完整版。
+> v4.0.0 移除本地模型、语言收敛为中英、运行环境升级至 OpenClaw `2026.11.12`，并不再内置运行时。运行时依赖清单见 [docs/runtime-dependencies.zh.md](docs/runtime-dependencies.zh.md)，与 v3.0.1 的逐项差异见 [docs/v3.0.1-vs-v4.0.0.zh.md](docs/v3.0.1-vs-v4.0.0.zh.md)。
 
-## v3.0.1 重点亮点
+## v3.0.1 历史亮点
 
 - ARM64 APK 内置 Ubuntu 24.04.3、Node.js 24.18.1、npm 11.16.0 和 OpenClaw 2026.3.23，首次初始化不再下载或执行完整 npm install。
 - 首次初始化默认引导配置 DeepSeek 官方 API，不再内置可直接使用的第三方 API Key。
 - `7749API（ywd 公益）` 切换到 `open7749` 新端点和模型，并自动迁移旧配置与用户已有 Key。
 - QQ 与微信插件改为手动检测和显式安装；QQ 新增独立终端安装页。
-- 修复 llama.cpp 最新稳定 Release 缺少 Ubuntu 二进制包时的运行时下载问题。
-- 调整本地模型页面顺序，把运行时安装入口和安装日志移到前部。
-- 完整 Flutter 测试集共 142 项通过，Node 测试 11 项通过。
 
 ## 下载指南
 
-> 当前内置运行环境仅支持 ARM64，不发布 Universal、ARMv7 或 x86_64 完整版。
+> APK 仅支持 ARM64；运行环境在首次初始化时联网下载。
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v3.0.1-arm64-v8a-full.apk` | Android 10+ ARM64 手机和平板 | 331.91 MiB | [点击下载](https://github.com/JunWan666/openclaw-termux-zh/releases/download/v3.0.1/OpenClaw-v3.0.1-arm64-v8a-full.apk) |
+| `OpenClaw-v4.0.0-arm64-v8a.apk` | Android 10+ ARM64 手机和平板 | 13.4 MB（实测） | 见 Releases 页面 |
+| `OpenClaw-v4.0.0-arm64-v8a-side.apk` | 同上，需与旧版共存时使用 | 13.4 MB（实测） | 见 Releases 页面 |
+
+> `-side.apk` 使用独立包名 `com.junwan666.openclawzh.v4`，安装后不会覆盖已有的 `com.junwan666.openclawzh`，两者可同时存在。选择建议见 [Release.zh.md](release/v4.0.0/Release.zh.md)。
 
 ## 快速开始
 
 ### 方式一：Android APK（推荐）
 
 1. 旧用户先通过备份中心导出重要数据，再卸载旧签名版本。
-2. 安装 ARM64 完整版，打开应用并完成本地初始化。
+2. 安装 ARM64 版本，打开应用并完成初始化（**需要联网**，约 1.5 GB 空闲空间）。
 3. 在完成页点击“进入 OpenClaw”，按需导入旧版备份。
 4. 启动 Gateway，点击首页地址打开 Web 控制台。
 
 ### 方式二：源码构建
 
+构建链要求：Flutter `3.44.7`、JDK 17+、Gradle `8.14`、AGP `8.11.1`、Kotlin `2.2.20`。
+（Flutter 3.50+ 要求 Gradle ≥ 9.3.1，本项目尚未迁移，请勿直接升级 Flutter。）
+
 ```bash
 git clone https://github.com/JunWan666/openclaw-termux-zh.git
 cd openclaw-termux-zh
-git lfs pull
-python scripts/build_release.py --version 3.0.1 --build-number 82 --non-interactive
+bash scripts/fetch-proot-binaries.sh
+python scripts/build_release.py --version 4.0.0 --build-number 83 --non-interactive
 ```
 
-发布脚本只生成与内置运行环境匹配的 ARM64 完整版 APK。
+发布脚本只生成 ARM64 APK；运行环境不在安装包内，由应用首次初始化时下载。
+Release 构建开启 R8 混淆与资源压缩，混淆规则位于 `flutter_app/android/app/proguard-rules.pro`。
+
+#### 与已安装版本共存（测试用）
+
+想在同一台设备上保留正式版、同时试用新构建，可让产物使用独立的应用标识：
+
+```bash
+# 1. 取消 android/gradle.properties 里这一行的注释
+#    appIdSuffix=.v4
+
+# 2. 正常构建
+cd flutter_app
+flutter build apk --release --split-per-abi --target-platform android-arm64
+
+# 3. 构建完成后重新注释掉该行，恢复正常包名
+```
+
+产物包名为 `com.junwan666.openclawzh.v4`，桌面显示为 `OpenClaw v4`；数据目录、FileProvider authority、通知渠道都随 applicationId 隔离，**不会覆盖、也不会读取已安装的正式版**。
+
+两点注意：
+
+- 新包是**全新空数据**，首次初始化仍要下载运行时。要复用旧配置，请先在正式版里导出备份，再到新版里导入。
+- 两个应用默认都用 `18789`。要同时运行，在新版的「设置 → 网关 → 网关端口」改成别的端口（建议与另一个实例相差 **≥120**，避免浏览器控制端口 base+2、canvas 端口 base+4 撞上），然后重启网关。
 
 ## 交流反馈
 

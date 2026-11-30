@@ -227,6 +227,30 @@ class AiProvider {
     supportsConnectionTest: true,
   );
 
+  /// 小米 MiMo：按量付费走官方 `api.xiaomimimo.com`，
+  /// Token Plan 订阅走各集群的 `token-plan-*.xiaomimimo.com`，
+  /// 因此这里开放自定义 Base URL。
+  static const xiaomiMimo = AiProvider(
+    id: 'xiaomimimo',
+    nameKey: 'providerNameXiaomiMimo',
+    descriptionKey: 'providerDescriptionXiaomiMimo',
+    icon: Icons.auto_awesome,
+    color: Color(0xFFFF6900),
+    baseUrl: 'https://api.xiaomimimo.com/v1',
+    defaultModels: [
+      'mimo-v2.6-pro',
+      'mimo-v2.6-flash',
+    ],
+    apiKeyHint: 'sk-... / tp-...',
+    apiValue: 'openai-completions',
+    apiKeyUrl: 'https://platform.xiaomimimo.com/console/api-keys',
+    endpointHelperKey: 'providerEndpointHelperXiaomiMimo',
+    supportsCustomBaseUrl: true,
+    supportsModelCatalog: true,
+    modelCatalogRequiresApiKey: true,
+    supportsConnectionTest: true,
+  );
+
   static const qwen = AiProvider(
     id: 'qwen',
     nameKey: 'providerNameQwen',
@@ -278,17 +302,12 @@ class AiProvider {
   );
 
   /// All available AI providers.
+  /// 4.0.0 起只保留 DeepSeek、小米 MiMo 与自定义兼容端点。
+  /// 其余供应商预设仍可用于读取历史配置（见 ProviderConfigService 的内置 ID 集合），
+  /// 但不再出现在新建入口中。
   static const all = [
-    customOpenai,
     deepseek,
-    ywd,
-    nvidia,
-    zhipu,
-    anthropic,
-    openai,
-    qwen,
-    minimax,
-    doubao,
-    google,
+    xiaomiMimo,
+    customOpenai,
   ];
 }

@@ -1,20 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'app_strings_en.dart';
-import 'app_strings_ja.dart';
 import 'app_strings_zh_hans.dart';
-import 'app_strings_zh_hant.dart';
 
 class AppLocalizations {
   AppLocalizations(this.locale);
 
   final Locale locale;
 
+  /// 简体中文为首选语言，未匹配到系统语言时回退到中文。
   static const supportedLocales = [
-    Locale('en'),
     Locale('zh'),
-    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
-    Locale('ja'),
+    Locale('en'),
   ];
 
   static const LocalizationsDelegate<AppLocalizations> delegate =
@@ -52,17 +49,10 @@ class AppLocalizations {
   }
 
   static String _localeToKey(Locale locale) {
-    final scriptCode = locale.scriptCode?.toLowerCase();
-    final countryCode = locale.countryCode?.toUpperCase();
-
+    // 仅保留简体中文与英文；繁体/日文区域一律回退到简体中文，
+    // 避免用户看到英文界面。
     if (locale.languageCode == 'zh') {
-      if (scriptCode == 'hant') {
-        return 'zh-Hant';
-      }
-
-      if (countryCode == 'TW' || countryCode == 'HK' || countryCode == 'MO') {
-        return 'zh-Hant';
-      }
+      return 'zh';
     }
 
     return locale.languageCode;
@@ -71,8 +61,6 @@ class AppLocalizations {
   static final Map<String, Map<String, String>> _localizedValues = {
     'en': appStringsEn,
     'zh': appStringsZhHans,
-    'zh-Hant': appStringsZhHant,
-    'ja': appStringsJa,
   };
 }
 

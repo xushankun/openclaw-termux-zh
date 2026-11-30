@@ -81,4 +81,10 @@
 - `flutter analyze`：0 error / 0 warning。
 - `flutter test`：133 项全部通过。
 - 构建环境与 CI 一致：Flutter `3.44.7`、Java 17、Gradle `8.14`、AGP `8.11.1`、Kotlin `2.2.20`。
-- 归档包 SHA-256 前 16 位：`2c8d0dcd74076391`（本地构建，调试签名；正式发布包由 CI 使用 `release.jks` 签名，哈希不同）。
+- 归档包 SHA-256 前 16 位：`2c8d0dcd74076391`（本地构建，调试签名）。
+
+## 签名说明（重要）
+
+- 本仓库由 fork 自行构建，未配置 `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` 四项 secrets，因此 CI 日志中 `Setup signing` 会被跳过，产物为**调试签名**。
+- 调试签名的正式包（`com.junwan666.openclawzh`）与 v3.0.1 的签名不一致，**无法覆盖安装**，会提示「应用未安装 / 签名不一致」。想与 v3.0.1 共存请直接装 `-side.apk`；想替换 v3.0.1 需先卸载，或自备 keystore 配置上述 secrets 后重新构建。
+- `-side.apk` 使用独立包名，签名差异不影响安装。

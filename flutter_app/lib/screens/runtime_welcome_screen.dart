@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/bundled_runtime_service.dart';
 import '../services/preferences_service.dart';
 import 'runtime_initialization_screen.dart';
 
@@ -13,6 +14,26 @@ class RuntimeWelcomeScreen extends StatefulWidget {
 class _RuntimeWelcomeScreenState extends State<RuntimeWelcomeScreen> {
   bool _accepted = false;
   bool _saving = false;
+
+  /// 本包是否内置了运行环境。决定下方说明文案该说「联网下载」还是「本地解压」。
+  ///
+  /// 之前这里写死成「核心组件在首次初始化时联网下载」，离线包也是这句话，
+  /// 用户会以为必须联网，实际是本地解压，纯属误导。
+  bool _hasBundledRuntime = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _probeBundledRuntime();
+  }
+
+  Future<void> _probeBundledRuntime() async {
+    final available = await BundledRuntimeService.hasBundledRuntime();
+    if (!mounted) return;
+    if (available != _hasBundledRuntime) {
+      setState(() => _hasBundledRuntime = available);
+    }
+  }
 
   bool get _isChinese => Localizations.localeOf(context).languageCode == 'zh';
 
@@ -102,9 +123,13 @@ class _RuntimeWelcomeScreenState extends State<RuntimeWelcomeScreen> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          _isChinese
-                              ? '核心组件在首次初始化时联网下载，安装包保持精简。'
-                              : 'Core components are downloaded during first-time setup, keeping the APK small.',
+                          _hasBundledRuntime
+                              ? (_isChinese
+                                  ? '运行环境已内置在本安装包中，首次初始化在本地解压，无需联网。'
+                                  : 'The runtime is bundled in this APK and is extracted locally during first-time setup. No network required.')
+                              : (_isChinese
+                                  ? '核心组件在首次初始化时联网下载，安装包保持精简。'
+                                  : 'Core components are downloaded during first-time setup, keeping the APK small.'),
                         ),
                       ),
                     ],

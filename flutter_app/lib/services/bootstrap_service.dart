@@ -224,7 +224,19 @@ class BootstrapService {
         // devices. Keep the process alive long enough to become responsive.
         timeout: const Duration(minutes: 3),
       );
-      if (error == null) return;
+      if (error == null) {
+        // 健康检查只用于确认运行时真的能跑起来，验完必须把网关停掉。
+        //
+        // 否则初始化一结束网关就在跑，用户看到「运行中」，但此时
+        // `models.providers.*.apiKey` 和 `channels.qqbot` 通常都还没配，
+        // 等于绕过了 `GatewayPreflightService` 的硬拦截：网关能起、
+        // `/health` 返回 live，模型却全 401、QQ 消息全收不到。
+        // 停掉之后，用户点「启动网关」才会走到前置校验并按需引导配置。
+        try {
+          await NativeBridge.stopGateway();
+        } catch (_) {}
+        return;
+      }
       firstError ??= error;
       if (attempt < 2) {
         try {

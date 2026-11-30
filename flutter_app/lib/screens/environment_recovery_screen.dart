@@ -6,6 +6,7 @@ import '../services/bootstrap_service.dart';
 import '../services/bundled_runtime_service.dart';
 import 'backup_manager_screen.dart';
 import 'dashboard_screen.dart';
+import 'setup_wizard_screen.dart';
 import 'terminal_screen.dart';
 
 class EnvironmentRecoveryScreen extends StatefulWidget {
@@ -51,6 +52,65 @@ class _EnvironmentRecoveryScreenState extends State<EnvironmentRecoveryScreen> {
 
   bool get _isZh =>
       Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+
+  /// 逐项列出运行环境检查结果。
+  ///
+  /// 之前这里只说"核心运行环境不完整"，用户和排障者都不知道具体缺哪一项，
+  /// 只能反复点"重新检测并修复"碰运气。所有标志位都是只读快照，直接展示
+  /// 不会泄漏敏感信息。
+  Widget _buildDiagnostics(BuildContext context) {
+    final zh = _isZh;
+    final snap = _assessment.snapshot;
+    final rows = <String, bool>{
+      zh ? 'RootFS 目录' : 'RootFS directory': snap.rootfsExists,
+      zh ? '/bin/bash' : '/bin/bash': snap.binBashExists,
+      zh ? 'Node.js 运行时' : 'Node.js runtime': snap.nodeExists,
+      zh ? 'openclaw 包' : 'openclaw package': snap.openclawPackageExists,
+      zh ? 'openclaw 命令' : 'openclaw command': snap.openclawCommandExists,
+      zh ? '兼容层 (bionic bypass)' : 'Compat layer (bionic bypass)':
+          snap.bypassExists,
+      zh ? 'node 包装器' : 'node wrapper': snap.nodeWrapperExists,
+      zh ? 'proot 兼容文件' : 'proot compat files': snap.prootCompatExists,
+      zh ? '用户数据' : 'User data': snap.userDataExists,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          zh ? '检查明细' : 'Diagnostics',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 8),
+        for (final entry in rows.entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Icon(
+                  entry.value
+                      ? Icons.check_circle_outline
+                      : Icons.cancel_outlined,
+                  size: 16,
+                  color: entry.value
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    // 带上 ✓/✗ 前缀：Flutter 会把整块合并成一个语义节点，
+                    // 单靠图标颜色在无障碍树里读不出状态。
+                    '${entry.value ? '✓' : '✗'} ${entry.key}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 
   Future<void> _retry() async {
     if (_busy) return;
@@ -184,6 +244,10 @@ class _EnvironmentRecoveryScreenState extends State<EnvironmentRecoveryScreen> {
                               ? 'RootFS 和用户数据会被保留，应用不会自动重装或清除数据。'
                               : 'RootFS and user data are preserved. The app will not reinstall or delete data automatically.'),
                     ),
+                    if (!_assessment.shouldEnterDashboard) ...[
+                      const SizedBox(height: 16),
+                      _buildDiagnostics(context),
+                    ],
                     if (_assessment.snapshot.gatewayRunning) ...[
                       const SizedBox(height: 12),
                       Text(
@@ -228,6 +292,36 @@ class _EnvironmentRecoveryScreenState extends State<EnvironmentRecoveryScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      // 环境残缺（例如只解出了 rootfs、Node.js/openclaw 未安装）
+                      // 时，本页原本没有重新安装的入口，用户只能卡在这里。
+                      // 安装向导会复用现有 rootfs 与用户数据，不会清空配置。
+                      final navigator = Navigator.of(context);
+                      await navigator.push(
+                        MaterialPageRoute(
+                          builder: (_) => const SetupWizardScreen(),
+                        ),
+                      );
+                      if (!mounted) return;
+                      final result = await _service.inspect();
+                      if (!mounted) return;
+                      setState(() => _assessment = result);
+                      if (result.shouldEnterDashboard) {
+                        navigator.pushAndRemoveUntil(
+                          MaterialPageRoute(
+                            builder: (_) => const DashboardScreen(),
+                          ),
+                          (route) => false,
+                        );
+                      }
+                    },
+              icon: const Icon(Icons.download_rounded),
+              label: Text(zh ? '重新安装运行环境' : 'Reinstall runtime'),
+            ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).push(

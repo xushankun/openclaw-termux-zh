@@ -11,6 +11,7 @@ import '../models/openclaw_install_options.dart';
 import '../models/openclaw_version_policy.dart';
 import 'bundled_runtime_service.dart';
 import 'native_bridge.dart';
+import 'openclaw_config_repair_service.dart';
 import 'proot_dns_service.dart';
 import 'upgrade_config_guard.dart';
 
@@ -102,8 +103,8 @@ class OpenClawVersionService {
   // 版本元数据查询与 npm 安装都优先走国内镜像：registry.npmjs.org 在部分
   // 网络下不可达，会导致版本列表加载失败或 npm install 长时间超时。
   // 安装失败时会回退到官方源再试一次（见 _installNpmPackage）。
-  static const _npmRegistryPrimary = 'https://registry.npmmirror.com';
-  static const _npmRegistryFallback = 'https://registry.npmjs.org';
+  static const _npmRegistryPrimary = AppConstants.npmRegistryPrimary;
+  static const _npmRegistryFallback = AppConstants.npmRegistryFallback;
   static const _packageRegistryEndpoints = [
     '$_npmRegistryPrimary/openclaw',
     '$_npmRegistryFallback/openclaw',
@@ -906,13 +907,18 @@ class OpenClawVersionService {
           );
           doctorLintCompleted = true;
           final needsFix = UpgradeConfigGuard.doctorNeedsFix(lintOutput);
-          if (needsFix) {
+          // PRoot 下 `doctor --fix` 会卡在 state 迁移上直到被 SIGTERM 打断，
+          // 从来不会收敛。配置问题一律走手动改键（OpenClawConfigRepairService），
+          // 这里只在非 PRoot 环境（将来若有原生实现）才执行。
+          if (needsFix && AppConstants.enableProotDoctorFix) {
             await NativeBridge.runInProot(
               "NODE_OPTIONS='--require /root/.openclaw/bionic-bypass.js' "
               'openclaw doctor --fix --non-interactive --yes',
               timeout: 300,
             );
             doctorFixApplied = true;
+          } else if (needsFix) {
+            await OpenClawConfigRepairService.repair();
           }
         }
         await NativeBridge.updateOpenClawUpgrade(
@@ -1012,6 +1018,9 @@ class OpenClawVersionService {
   }
 
   Future<bool> _canRestoreBundledVersion(String version) async {
+    // 轻量包没有 assets/runtime/，读 manifest 必然抛 asset 异常。
+    // 先短路，避免每次安装都白抛一次异常（异常信息还会污染失败日志）。
+    if (!BundledRuntimeService.hasBundledRuntime) return false;
     try {
       final manifest = await BundledRuntimeService().loadManifest();
       return isSameVersion(

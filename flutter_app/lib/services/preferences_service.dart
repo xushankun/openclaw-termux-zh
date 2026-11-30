@@ -244,20 +244,20 @@ class PreferencesService {
   }
 
   /// Port the local gateway listens on. Falls back to the built-in default.
-  int get localGatewayPort {
+  int get localGatewayPort => localGatewayPortOr(AppConstants.gatewayPort);
+
+  /// 同 [localGatewayPort]，但允许调用方给出默认值。
+  /// side 包（`.v4`）默认走 19089，避免和正式包抢 18789。
+  int localGatewayPortOr(int fallback) {
     final val = _prefs.getInt(_keyLocalGatewayPort);
     if (val == null || val < 1024 || val > 65535) {
-      return AppConstants.gatewayPort;
+      return fallback;
     }
     return val;
   }
 
   set localGatewayPort(int value) {
     final normalized = value.clamp(1024, 65535);
-    if (normalized == AppConstants.gatewayPort) {
-      _prefs.remove(_keyLocalGatewayPort);
-    } else {
-      _prefs.setInt(_keyLocalGatewayPort, normalized);
-    }
+    _prefs.setInt(_keyLocalGatewayPort, normalized);
   }
 }

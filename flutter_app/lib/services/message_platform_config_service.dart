@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import '../constants.dart';
+import 'default_config_service.dart';
 import 'native_bridge.dart';
+import 'openclaw_config_repair_service.dart';
 import 'preferences_service.dart';
 
 /// Reads and writes messaging platform configuration in openclaw.json.
@@ -11,7 +14,13 @@ class MessagePlatformConfigService {
   static const _weixinChannelId = 'weixin';
   static const _legacyLarkChannelId = 'lark';
   static const _defaultFeishuAccountId = 'default';
-  static const qqbotPluginPackage = '@tencent-connect/openclaw-qqbot@2.0.4';
+
+  /// 带 `npm:` 前缀的安装串。
+  ///
+  /// 默认 `plugins install` 会去 ClawHub 找包，而这个插件只发布在 npm 上，
+  /// 不带前缀会直接 `Package not found on ClawHub`。
+  static const qqbotPluginPackage = AppConstants.qqbotPluginNpmSpecifier;
+  static const qqbotPluginDisplayName = AppConstants.qqbotPluginPackage;
   static const qqbotConnectUrl = 'https://q.qq.com/qqbot/openclaw/login.html';
   static const weixinPluginPackage = '@tencent/openclaw-weixin';
   static const weixinInstallerCommand =
@@ -264,7 +273,79 @@ $command
     }
   }
 
+  /// 修正旧版 App 写坏的 qqbot 通道，并在通道缺失时用内置模板补齐。
+  ///
+  /// 历史版本用 `channels add` 写入，结果是 `appSecret` 键名不对、
+  /// 缺少 schema 必填的 `allowFrom`，网关起来后通道直接不加载。
+  ///
+  /// 首次安装走的是另一条路：安装阶段插件还没装好，只登记
+  /// `plugins.entries`，配置里根本没有 `channels.qqbot`。插件装完之后
+  /// 必须在这里补写，否则内置模板里的凭据永远落不到配置上。
+  static Future<void> migrateQqbotConfigIfNeeded() async {
+    try {
+      final content = await NativeBridge.readRootfsFile(_configPath);
+      if (content == null || content.isEmpty) return;
+
+      final decoded = jsonDecode(content);
+      if (decoded is! Map) return;
+      final config = Map<String, dynamic>.from(decoded);
+      final channels = config['channels'];
+      final qqbot = channels is Map ? channels[_qqbotChannelId] : null;
+
+      String appId;
+      String secret;
+      if (qqbot is Map) {
+        final channel = Map<String, dynamic>.from(qqbot);
+        appId = (channel['appId'] as String? ?? '').trim();
+        secret = (channel['clientSecret'] as String? ??
+                channel['appSecret'] as String? ??
+                '')
+            .trim();
+        if (appId.isEmpty || secret.isEmpty) return;
+        // 通道在、插件不在：配置非法，网关会 exit 78。先剔除，等插件
+        // 装好后的下一轮再补写回去。
+        if (!await OpenClawConfigRepairService.isQqbotPluginInstalled()) {
+          if (OpenClawConfigRepairService.pruneOrphanQqbotChannel(config)) {
+            await NativeBridge.writeRootfsFile(
+              _configPath,
+              const JsonEncoder.withIndent('  ').convert(config),
+            );
+          }
+          return;
+        }
+      } else {
+        // 通道缺失：必须确认插件真装好了才补，否则网关会以
+        // `unknown channel id: qqbot` 拒绝配置（exit 78）。
+        final defaults = await DefaultConfigService().load();
+        final credentials = defaults == null
+            ? null
+            : DefaultConfigService.qqbotCredentials(defaults);
+        if (credentials == null) return;
+        if (!await OpenClawConfigRepairService.isQqbotPluginInstalled()) {
+          return;
+        }
+        appId = credentials.appId;
+        secret = credentials.secret;
+      }
+
+      final changed = OpenClawConfigRepairService.ensureQqbotChannel(
+        config,
+        appId: appId,
+        appSecret: secret,
+      );
+      if (!changed) return;
+
+      await NativeBridge.writeRootfsFile(
+        _configPath,
+        const JsonEncoder.withIndent('  ').convert(config),
+      );
+    } catch (_) {
+      // Non-fatal: the user can re-save the channel manually.
+    }
+  }
+
   static Future<void> saveChannelConfig({
+
     required String channelId,
     required Map<String, dynamic> payload,
   }) async {
@@ -387,7 +468,19 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
     await NativeBridge.writeRootfsFile(_configPath, encoder.convert(config));
   }
 
+  /// 判断 qqbot 插件是否已安装。
+  ///
+  /// 主判定走文件系统：`OpenClawConfigRepairService.isQqbotPluginInstalled()`
+  /// 直接看插件目录在不在，PRoot 下也可靠。
+  ///
+  /// 这里不再以 `openclaw plugins list` 为主判据：网关运行时该命令必然抛
+  /// `GatewayLockNamespaceError`（PRoot `/proc` 隔离，CLI 无法自证持锁），
+  /// 于是插件明明装好了界面却一直显示「尚未安装」，用户点「保存」也会被
+  /// 拒绝。CLI 只在文件系统判定失败时作为兜底，且此时通常网关是停的。
   static Future<bool> isQqbotPluginInstalled() async {
+    if (await OpenClawConfigRepairService.isQqbotPluginInstalled()) {
+      return true;
+    }
     try {
       final output = await _runOpenclawCommand(
         'openclaw plugins list',
@@ -416,21 +509,111 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
     }
   }
 
+  /// 配置 qqbot 通道。
+  ///
+  /// 不走 `openclaw channels add`：PRoot 下该命令会卡在
+  /// `service state and config paths could not be verified`，
+  /// 而插件 schema 又强制 `allowFrom` 非空。这里直接按 schema 写配置，
+  /// 写完再用 `config validate` 校验一次（失败只记日志，不回滚）。
   static Future<void> configureQqbot({
     required String appId,
     required String appSecret,
   }) async {
     final normalizedAppId = appId.trim();
     final normalizedAppSecret = appSecret.trim();
-    final token = '$normalizedAppId:$normalizedAppSecret';
 
-    await _runOpenclawCommand(
-      'openclaw channels add --channel qqbot --token ${_shellEscape(token)}',
-      timeout: 120,
-    );
+    var written = false;
+    try {
+      final raw = await NativeBridge.readRootfsFile(_configPath);
+      final decoded = raw == null || raw.trim().isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(raw);
+      if (decoded is Map) {
+        final config = Map<String, dynamic>.from(decoded);
+        final changed = OpenClawConfigRepairService.ensureQqbotChannel(
+          config,
+          appId: normalizedAppId,
+          appSecret: normalizedAppSecret,
+        );
+        if (changed) {
+          await NativeBridge.writeRootfsFile(
+            _configPath,
+            const JsonEncoder.withIndent('  ').convert(config),
+          );
+        }
+        written = true;
+      }
+    } catch (_) {
+      // 落到下面的 proot 分支再试一次
+    }
+
+    if (!written) {
+      final payload = jsonEncode({
+        'enabled': true,
+        'appId': normalizedAppId,
+        'clientSecret': normalizedAppSecret,
+        'dmPolicy': 'open',
+        'allowFrom': const [AppConstants.qqbotApprovalDisabledSentinel],
+      });
+      final entryId = jsonEncode(AppConstants.qqbotPluginEntryId);
+      final script = '''
+const fs = require("fs");
+const p = "$_configPath";
+let c = {};
+try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {}
+if (!c.channels) c.channels = {};
+c.channels.qqbot = $payload;
+if (!c.plugins) c.plugins = {};
+if (!c.plugins.entries) c.plugins.entries = {};
+c.plugins.entries[$entryId] = Object.assign(
+  {}, c.plugins.entries[$entryId] || {}, { enabled: true });
+const m = (c.meta && typeof c.meta === "object") ? c.meta : {};
+m.lastTouchedVersion = "${AppConstants.pinnedOpenClawVersion}";
+c.meta = m;
+fs.mkdirSync(require("path").dirname(p), { recursive: true });
+fs.writeFileSync(p, JSON.stringify(c, null, 2));
+''';
+      try {
+        await NativeBridge.runInProot(
+          'node -e ${_shellEscape(script)}',
+          timeout: 30,
+        );
+      } catch (_) {
+        await _saveChannelConfigDirect(
+          channelId: _qqbotChannelId,
+          payload: {
+            'enabled': true,
+            'appId': normalizedAppId,
+            'clientSecret': normalizedAppSecret,
+            'dmPolicy': 'open',
+            'allowFrom': const [AppConstants.qqbotApprovalDisabledSentinel],
+          },
+        );
+      }
+    }
+
     await _saveQqbotLocalConfig(
       appId: normalizedAppId,
       appSecret: normalizedAppSecret,
     );
+  }
+
+  /// 校验当前配置能否被 2026.11 接受。返回错误摘要，通过时返回 null。
+  static Future<String?> validateConfig() async {
+    try {
+      final output = await _runOpenclawCommand(
+        'openclaw config validate 2>&1',
+        timeout: 90,
+      );
+      final lower = output.toLowerCase();
+      if (lower.contains('unrecognized key') ||
+          lower.contains('invalid') ||
+          lower.contains('error')) {
+        return output.trim();
+      }
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
   }
 }

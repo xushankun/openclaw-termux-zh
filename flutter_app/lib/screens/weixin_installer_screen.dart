@@ -9,6 +9,7 @@ import 'package:xterm/xterm.dart';
 import '../l10n/app_localizations.dart';
 import '../services/message_platform_config_service.dart';
 import '../services/native_bridge.dart';
+import '../services/openclaw_config_repair_service.dart';
 import '../services/screenshot_service.dart';
 import '../services/terminal_output_buffer.dart';
 import '../services/terminal_service.dart';
@@ -67,6 +68,9 @@ class _WeixinInstallerScreenState extends State<WeixinInstallerScreen> {
     _pty?.kill();
     _pty = null;
     try {
+      // 同 qqbot 安装器：插件安装会做临时根安全检查，PRoot 的 `/`
+      // 是 0777 无 sticky，不先修权限会以 code 1 直接失败。
+      await OpenClawConfigRepairService.ensureSafeTempRoot();
       final config = await TerminalService.getProotShellConfig();
       final args = TerminalService.buildProotArgs(
         config,

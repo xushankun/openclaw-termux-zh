@@ -1,5 +1,19 @@
 # Changelog
 
+## v4.0.1 - 安装与网关稳定性修复
+
+### 修复
+
+- **版本钉死不再被绕过**：`installVersion('latest')` 会请求 npm registry 不存在的 `/openclaw/latest` 路径，必然 404。未显式选版本时改为回退 `pinnedOpenClawVersion`（`2026.11.11`），避免跟随 npm latest 装进 2026.11.12。
+- **`No safe OpenClaw temp root`**：新增 `OpenClawConfigRepairService.ensureSafeTempRoot()`。OpenClaw 2026.11 起会校验临时根的**所有祖先**，只要有一个 group/world 可写且无 sticky 位就拒绝启动；PRoot 的虚拟根 `/` 恰好是 0777，导致网关启动约 10 秒后自杀。现在安装收尾与每次启动网关前都会执行 `chmod go-w /` + `chmod 1777 /tmp`。
+- **网关"僵尸运行中"**：进程存活不等于端口可用。PRoot 下网关自我重启期间老进程还在、监听端口已消失，旧逻辑只要曾经 `startedAt` 过就永久保留 `running`，界面长期撒谎。改为「探测健康才保留 `running`」，并新增连续 3 次健康失败自动降级 `starting`。
+- **轻量包启动异常**：`hasBundledRuntime=false` 时没有 `assets/runtime/`，读 manifest 必抛 `The asset does not exist or has empty data.`。入口处强制降级为 `forceBundledRuntime = false`，`_canRestoreBundledVersion` 也先短路，不再白抛异常污染失败日志。
+- **内置默认配置补全**：默认配置新增 `auth.profiles`（`custom-openai-2` 走 `api_key` 模式）与 `meta.migrations` 标记，避免装完后模型不可用或重复迁移。qqbot `clientSecret` 更新为实测可用值。
+
+### 说明
+
+- 网关锁残留（`GatewayLockNamespaceError`）属 PRoot `/proc` 隔离的固有限制：`holder` 死亡后新网关无法自证所有权。v4 侧已由 `clearGatewayLocks()` 在启动前清理；v3.0.1 无此逻辑，需手动清 `tmp/openclaw-0/*.lock` 与 `state_leases`。
+
 ## v4.0.0 - 轻量化改造
 
 ### 破坏性变更

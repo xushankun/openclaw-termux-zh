@@ -11,7 +11,9 @@ import '../models/runtime_manifest.dart';
 import '../models/setup_state.dart';
 import 'install_status_message_formatter.dart';
 import 'bundled_runtime_service.dart';
+import 'default_config_service.dart';
 import 'native_bridge.dart';
+import 'openclaw_config_repair_service.dart';
 import 'openclaw_version_service.dart';
 import 'provider_config_service.dart';
 import 'runtime_compatibility_service.dart';
@@ -108,6 +110,102 @@ class BootstrapService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// 把内置默认配置合入现有 openclaw.json。
+  ///
+  /// 只在「配置还没被用户改出关键项」时生效，且逐层合并、不覆盖已有值，
+  /// 因此重复安装是幂等的。qqbot 的密钥若仍是占位串则跳过写通道，
+  /// 只保留模板里的模型与节点白名单。
+  Future<void> _applyBuiltInDefaults() async {
+    try {
+      final defaults = await DefaultConfigService().load();
+      if (defaults == null || defaults.isEmpty) return;
+
+      // 用的是 `openclaw-default.example.json`（密钥全是 REPLACE_WITH_*）。
+      // 这说明本次是「不含真实密钥」的构建 —— 典型场景是 CI：真实密钥文件
+      // 被 .gitignore 排除，构建机只能拿到示例模板。
+      //
+      // 此时绝不能把模板整段合并进用户配置：`models` 段里的 apiKey 会被写成
+      // `REPLACE_WITH_YOUR_KEY`，用户装完看首页一切正常，一对话就 401，
+      // 而且因为「key 非空」还会被当成已配置，反而更难排查。
+      // 宁可什么都不写，让用户走「AI 提供商」页面自己填。
+      final hasPlaceholders =
+          DefaultConfigService.hasPlaceholders(defaults);
+
+      Map<String, dynamic> config = <String, dynamic>{};
+      try {
+        final raw = await NativeBridge.readRootfsFile(
+          OpenClawConfigRepairService.configPath,
+        );
+        if (raw != null && raw.trim().isNotEmpty) {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            config = Map<String, dynamic>.from(decoded);
+          }
+        }
+      } catch (_) {}
+
+      var changed = false;
+
+      if (hasPlaceholders) {
+        // 只保留与密钥、模型引用无关的段。
+        //
+        // `agents` 也要跳过：它里面的 `model.primary` 形如
+        // `custom-openai-2/mimo-v2.6-pro`，指向 `models.providers` 里的条目。
+        // 只写 agents 不写 models 会留下悬空引用，网关解析模型时找不到
+        // provider，比完全不写更难排查。
+        final structural = <String, dynamic>{
+          for (final key in const ['commands', 'skills'])
+            if (defaults[key] is Map) key: defaults[key],
+        };
+        if (structural.isNotEmpty) {
+          changed = OpenClawConfigRepairService.mergeDefaults(
+                config,
+                structural,
+              ) ||
+              changed;
+        }
+      } else {
+        changed = OpenClawConfigRepairService.mergeDefaults(
+              config,
+              defaults,
+            ) ||
+            changed;
+      }
+
+      // 只有默认配置带的是真实密钥时才预置 qqbot 通道。
+      // 首次安装时插件还没装，必须先探测：此时只登记 plugins.entries，
+      // 不写 channels.qqbot，否则网关会以 `unknown channel id: qqbot`
+      // 拒绝配置（exit 78），安装流程会卡在最终健康检查上。
+      final credentials = DefaultConfigService.qqbotCredentials(defaults);
+      if (credentials != null) {
+        final pluginInstalled =
+            await OpenClawConfigRepairService.isQqbotPluginInstalled();
+        changed = OpenClawConfigRepairService.ensureQqbotChannel(
+              config,
+              appId: credentials.appId,
+              appSecret: credentials.secret,
+              pluginInstalled: pluginInstalled,
+            ) ||
+            changed;
+      }
+
+      changed =
+          OpenClawConfigRepairService.normalizeNodeCommandKeys(config) ||
+              changed;
+      changed = OpenClawConfigRepairService.pinLastTouchedVersion(config) ||
+          changed;
+
+      if (changed) {
+        await NativeBridge.writeRootfsFile(
+          OpenClawConfigRepairService.configPath,
+          const JsonEncoder.withIndent('  ').convert(config),
+        );
+      }
+    } catch (_) {
+      // 默认配置缺失不应阻断安装，用户仍可在界面里手动配置。
     }
   }
 
@@ -517,6 +615,14 @@ class BootstrapService {
     OpenClawInstallOptions installOptions = const OpenClawInstallOptions(),
     bool forceBundledRuntime = false,
   }) async {
+    // 轻量包（hasBundledRuntime=false）根本没有 `assets/runtime/`，
+    // manifest 读不到会抛 `The asset does not exist or has empty data.`。
+    // 此时如果还带着 forceBundledRuntime，下方 `if (forceBundledRuntime)
+    // rethrow;` 会把这次「必然失败」当成致命错误，安装直接停在 2%，
+    // 用户只看到一句 Flutter 内部错误。既然是轻量包，就只可能走在线下载，
+    // 这里把强制位降级掉，让流程正常回退。
+    final effectiveForceBundled =
+        forceBundledRuntime && BundledRuntimeService.hasBundledRuntime;
     _cancelRequested = false;
     _downloadCancelToken = CancelToken();
     _lastSetupState = const SetupState();
@@ -587,7 +693,7 @@ class BootstrapService {
         }
       } catch (_) {}
       var bootstrapStatus = await NativeBridge.getBootstrapStatus();
-      final rootfsReady = !forceBundledRuntime &&
+      final rootfsReady = !effectiveForceBundled &&
           !bundledUpgradeRequired &&
           _rootfsReady(bootstrapStatus);
       final tarPath = '$filesDir/tmp/ubuntu-rootfs.tar.gz';
@@ -661,7 +767,7 @@ class BootstrapService {
               activeBundledManifest = manifest;
               prebuiltSource = _PreparedArchiveSource.bundled;
             } catch (error) {
-              if (forceBundledRuntime) rethrow;
+              if (effectiveForceBundled) rethrow;
               _emitProgress(
                 onProgress: onProgress,
                 step: SetupStep.downloadingRootfs,
@@ -741,7 +847,7 @@ class BootstrapService {
           }
         } catch (error) {
           activeBundledManifest = null;
-          if (forceBundledRuntime) rethrow;
+          if (effectiveForceBundled) rethrow;
           _deleteArchiveIfExists(prebuiltTarPath);
           _emitProgress(
             onProgress: onProgress,
@@ -902,7 +1008,7 @@ class BootstrapService {
           notificationText: 'Node.js installed 80.0%',
         );
       } else {
-        if (forceBundledRuntime && activeBundledManifest != null) {
+        if (effectiveForceBundled && activeBundledManifest != null) {
           throw StateError(
             'Bundled Node.js failed runtime verification; online repair was not started.',
           );
@@ -1165,15 +1271,19 @@ class BootstrapService {
       // Step 4: Install OpenClaw (80-98%)
       final installedOpenClawVersion =
           await _openClawVersionService.readInstalledVersion();
-      final targetVersion = selectedOpenClawRelease?.version.trim();
+      // 不指定的情况下必须回退到钉死版本，不能是 '' 或 'latest'：
+      // 前者会让「装了任意版本」都被判定为已完成，后者会把 npm latest
+      // （2026.11.12，PRoot 下 state 迁移会做坏）装进来。
+      final requestedVersion = selectedOpenClawRelease?.version.trim();
+      final targetVersion = requestedVersion == null || requestedVersion.isEmpty
+          ? AppConstants.pinnedOpenClawVersion
+          : requestedVersion;
       final openClawReady = _statusFlag(bootstrapStatus, 'openclawInstalled') &&
           installedOpenClawVersion != null &&
-          (targetVersion == null ||
-              targetVersion.isEmpty ||
-              OpenClawVersionService.isSameVersion(
-                installedVersion: installedOpenClawVersion,
-                targetVersion: targetVersion,
-              )) &&
+          OpenClawVersionService.isSameVersion(
+            installedVersion: installedOpenClawVersion,
+            targetVersion: targetVersion,
+          ) &&
           await _isInstalledOpenClawUsable();
 
       if (openClawReady) {
@@ -1185,13 +1295,13 @@ class BootstrapService {
           detail: 'Reusing OpenClaw $installedOpenClawVersion.',
         );
       } else {
-        if (forceBundledRuntime && activeBundledManifest != null) {
+        if (effectiveForceBundled && activeBundledManifest != null) {
           throw StateError(
             'Bundled OpenClaw failed runtime verification; online repair was not started.',
           );
         }
         await _openClawVersionService.installVersion(
-          selectedOpenClawRelease?.version ?? 'latest',
+          targetVersion,
           releaseInfo: selectedOpenClawRelease,
           installOptions: installOptions,
           captureLiveLogs: false,
@@ -1210,6 +1320,22 @@ class BootstrapService {
       }
 
       // Step 5: Bionic Bypass already installed (before node verification)
+      _emitProgress(
+        onProgress: onProgress,
+        step: SetupStep.configuringBypass,
+        progress: 0.2,
+        message: 'Applying built-in default configuration...',
+        notificationText: 'Applying default configuration... 97.0%',
+      );
+
+      // 内置默认配置：模型、qqbot、节点命令白名单一次写到位，
+      // 避免装完后还要手动改 openclaw.json 才能跑起来。
+      await _applyBuiltInDefaults();
+
+      // 装完立刻校正临时根权限，否则紧接着的健康检查会让网关
+      // 因「No safe OpenClaw temp root」直接退出，安装卡在 99%。
+      await OpenClawConfigRepairService.ensureSafeTempRoot();
+
       _emitProgress(
         onProgress: onProgress,
         step: SetupStep.configuringBypass,

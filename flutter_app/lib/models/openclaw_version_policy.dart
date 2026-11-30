@@ -16,8 +16,15 @@ enum OpenClawNodeValidationStatus {
 class OpenClawReleasePolicy {
   // 保持可见下限不变：老版本仍可被已安装用户看到，避免版本列表出现空洞。
   static const String minimumVisibleVersion = '2026.3.13';
-  static const String stableVersion = '2026.11.12';
+
+  /// 安装器默认安装、且版本守卫认可的版本。
+  ///
+  /// 2026.11.12 在 PRoot 下会把 state 迁移做坏，因此钉在 2026.11.11。
+  /// 修改这里必须同步 `AppConstants.pinnedOpenClawVersion`。
+  static const String stableVersion = '2026.11.11';
   static const String knownLatestVersion = '2026.11.12';
+
+  /// npm 上真实的最新版本，仅用于「更新」提示，不参与默认安装选择。
   static const String stableNodeRequirement = '>=24.16.0 <25 || >=26.1.0';
 
   static OpenClawReleaseChannel channelFor(

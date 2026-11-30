@@ -65,7 +65,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _bonjourEnabled = await ProviderConfigService.readBonjourEnabled();
     _prefs.bonjourEnabled = _bonjourEnabled;
     _nodeEnabled = _prefs.nodeEnabled;
-    _gatewayPort = _prefs.localGatewayPort;
+    _gatewayPort =
+        _prefs.localGatewayPortOr(await GatewayEndpoint.defaultPort());
 
     try {
       final arch = await NativeBridge.getArch();

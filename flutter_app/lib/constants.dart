@@ -1,6 +1,6 @@
 class AppConstants {
   static const String appName = 'OpenClaw';
-  static const String version = '4.0.0';
+  static const String version = '4.0.1';
   static const String packageName = 'com.junwan666.openclawzh';
 
   /// Matches ANSI escape sequences (e.g. color codes in terminal output).
@@ -25,8 +25,67 @@ class AppConstants {
   static const String playStoreUrl =
       'https://play.google.com/store/apps/dev?id=8262374975871504599';
 
+  /// v4 固定使用的 OpenClaw 版本。
+  ///
+  /// 2026.11.12 在 PRoot 环境下会把 state 迁移做坏（`doctor --fix` 永不收敛、
+  /// 网关反复在 state 准入上自锁），实测 2026.11.11 可稳定运行，因此安装器
+  /// 不再跟随 npm 的 latest，而是钉在这个版本上。
+  static const String pinnedOpenClawVersion = '2026.11.11';
+
+  static const String openClawPackageName = 'openclaw';
+
+  /// npm 安装必须显式放行这几个包的 postinstall 脚本，否则原生依赖
+  /// （esbuild、protobufjs、@google/genai）不会被正确构建，装完也起不来。
+  static const String openClawNpmScriptAllowlist =
+      '@google/genai,esbuild,protobufjs,openclaw';
+
+  /// npm 的 `--prefix`。与 Node 官方 tarball 的安装位置保持一致，
+  /// 避免 `openclaw` 落在 /usr/bin 之外导致 PATH 找不到。
+  static const String npmGlobalPrefix = '/usr/local';
+
+  static const String npmRegistryPrimary = 'https://registry.npmmirror.com';
+  static const String npmRegistryFallback = 'https://registry.npmjs.org';
+
+  /// qqbot 插件必须带 `npm:` 前缀安装：默认源 ClawHub 上没有这个包，
+  /// 直接写包名会 `Package not found`。
+  static const String qqbotPluginPackage =
+      '@tencent-connect/openclaw-qqbot@2.0.4';
+  static const String qqbotPluginNpmSpecifier =
+      'npm:@tencent-connect/openclaw-qqbot@2.0.4';
+  static const String qqbotPluginEntryId = 'openclaw-qqbot';
+
+  /// qqbot 插件 schema 要求 `allowFrom` 非空，且不接受普通占位串。
+  /// 这是唯一被识别为「免审批」的哨兵值。
+  static const String qqbotApprovalDisabledSentinel =
+      'openclaw:approval-disabled';
+
+  /// 内置默认配置模板（模型 + qqbot + gateway 节点命令白名单）。
+  /// 仓库里只提交 `openclaw-default.example.json`，真实密钥文件在
+  /// .gitignore 中，由本地构建时生成。
+  static const String defaultConfigAsset =
+      'assets/defaults/openclaw-default.json';
+  static const String defaultConfigExampleAsset =
+      'assets/defaults/openclaw-default.example.json';
+
+  /// PRoot 下 `openclaw doctor --fix` 会卡在 state 迁移上直到超时，
+  /// 因此安装流程默认跳过它，只做 `--lint` 与手动改键。
+  static const bool enableProotDoctorFix = false;
+
   static const String gatewayHost = '127.0.0.1';
   static const int gatewayPort = 18789;
+
+  /// 共存包（applicationId 带 `.v4` 后缀）的默认网关端口。
+  ///
+  /// 两个包的默认端口如果都是 18789，同机只能启动一个网关，用户装完
+  /// side 版第一件事就是解端口冲突。side 版默认占 19089，开箱即用。
+  static const int sideGatewayPort = 19089;
+
+  /// 正式包的 applicationId。任何带后缀的包都算共存包。
+  static const String officialAppId = 'com.junwan666.openclawzh';
+
+  /// applicationId 后缀：命中说明当前是 side 版。
+  static const String sideBuildAppIdSuffix = '.v4';
+
   static const String gatewayUrl = 'http://$gatewayHost:$gatewayPort';
 
   static const String ubuntuRootfsUrl =

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import '../constants.dart';
 import '../l10n/app_localizations.dart';
 import 'openclaw_version_policy.dart';
 
@@ -113,6 +114,9 @@ class OpenClawInstallOptions {
         '--fetch-retry-mintimeout=1000',
         '--fetch-retry-maxtimeout=10000',
         '--loglevel=warn',
+        // OpenClaw 的原生依赖靠 postinstall 构建。npm 默认会拦掉这些
+        // 脚本，装完二进制是空的，网关起来就崩，所以必须显式放行。
+        '--allow-scripts=${AppConstants.openClawNpmScriptAllowlist}',
         if (ignoreScripts) '--ignore-scripts',
       ];
 

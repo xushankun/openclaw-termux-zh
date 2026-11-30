@@ -11,14 +11,14 @@
 
 ## Current Version
 
-- Version: `v4.0.0` (build 83; ARM64 APK versionCode 2083)
+- Version: `v4.0.1` (build 84; ARM64 APK versionCode 84)
 - Change log: [CHANGELOG.md](../CHANGELOG.md)
 - Releases page: <https://github.com/JunWan666/openclaw-termux-zh/releases>
 
-## What's New In v4.0.0
+## What's New In v4.0.1
 
 - **Lightweight package**: the APK no longer bundles Ubuntu RootFS, Node.js, or OpenClaw. They are downloaded during first-time setup, and the APK drops from ~331 MB to roughly 30 MB.
-- **Runtime upgrade**: Node.js `24.22.3`, npm `11.19.1`, OpenClaw `2026.11.12`.
+- **Runtime upgrade**: Node.js `24.22.3`, npm `11.19.1`, OpenClaw `2026.11.11`.
 - **Local models removed**: llama.cpp installation, GGUF model management, and the local chat UI are gone.
 - **Languages reduced to Simplified Chinese and English**; Simplified Chinese is the default.
 - **AI provider presets reduced** to DeepSeek, Xiaomi MiMo, and a custom OpenAI-compatible endpoint. Existing configurations for other providers still load.
@@ -31,10 +31,11 @@ See [runtime dependencies](../docs/runtime-dependencies.zh.md) for the full runt
 
 | File | Target Device | Size | Download |
 |---|---|---:|---|
-| `OpenClaw-v4.0.0-arm64-v8a.apk` | Android 10+ ARM64 devices | 13.4 MB (measured) | See Releases |
-| `OpenClaw-v4.0.0-arm64-v8a-side.apk` | Same devices, for side-by-side installs | 13.4 MB (measured) | See Releases |
+| `OpenClaw-v4.0.1-arm64-v8a-side.apk` | Android 10+ ARM64 devices | 33.6 MB (measured) | See Releases |
 
-> The `-side.apk` uses the application ID `com.junwan666.openclawzh.v4`, so it installs alongside the existing `com.junwan666.openclawzh` package instead of replacing it.
+> Starting with v4.0.1 only the **side-by-side build** is published (application ID `com.junwan666.openclawzh.v4`). It installs alongside an existing `com.junwan666.openclawzh` (e.g. v3.0.1) without replacing it or touching its data and gateway.
+>
+> The same-ID "official" APK is no longer produced: it would overwrite older versions, and fork builds without release signing secrets fall back to debug signing, which conflicts with the original release signature and cannot be installed anyway.
 
 ## Quick Start
 
@@ -53,7 +54,7 @@ Toolchain: Flutter `3.44.7`, JDK 17+, Gradle `8.14`, AGP `8.11.1`, Kotlin `2.2.2
 git clone https://github.com/JunWan666/openclaw-termux-zh.git
 cd openclaw-termux-zh
 bash scripts/fetch-proot-binaries.sh
-python scripts/build_release.py --version 4.0.0 --build-number 83 --non-interactive
+python scripts/build_release.py --version 4.0.1 --build-number 84 --non-interactive
 ```
 
 The release script produces an ARM64 APK only; the runtime is downloaded on first launch.

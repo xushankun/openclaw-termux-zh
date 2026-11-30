@@ -103,7 +103,7 @@ const Map<String, String> appStringsEn = {
   'messagePlatformDetailQqbotPluginInstallAction': 'Install in Terminal',
   'messagePlatformDetailQqbotTerminalTitle': 'QQ Bot Plugin Installation',
   'messagePlatformDetailQqbotTokenHint':
-      'Saving will run openclaw channels add --channel qqbot --token "<AppID>:<AppSecret>".',
+      'Saving writes channels.qqbot directly (appId / clientSecret / allowFrom) instead of calling channels add.',
   'messagePlatformDetailQqbotSavedTitle': 'QQ Bot Bound',
   'messagePlatformDetailQqbotSavedBodyRunning':
       'QQ Bot access has been saved. Restart the gateway now so the new channel can take effect immediately.',
@@ -115,6 +115,10 @@ const Map<String, String> appStringsEn = {
       'Gateway restarted. QQ Bot access should now be active.',
   'messagePlatformDetailGatewayRestartFailed':
       'Failed to restart gateway: {error}',
+  'messagePlatformDetailConfigValidateFailed':
+      'Config validation failed, the gateway may not load the QQ Bot channel: {error}',
+  'messagePlatformDetailQqbotValidateWarning':
+      'QQ Bot saved, but config validation reported: {error}',
   'messagePlatformDetailWeixinUsageTitle': 'Weixin Access Guide',
   'messagePlatformDetailWeixinUsageBody':
       'Tap the button below to open a terminal that runs the official Weixin installer. The terminal may print a QR code or a login link. You can screenshot it, scan it directly, or tap/copy any link shown there to complete binding.',

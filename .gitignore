@@ -44,5 +44,12 @@ local-test-builds/
 # Local exported OpenClaw configs with real API keys / tokens
 openclaw-config/openclaw-config-app-*.json
 
+# 内置默认配置：只提交 example（密钥为占位串），真实密钥文件仅本地存在
+flutter_app/assets/defaults/openclaw-default.json
+
+# 本机设备笔记与真机排障产物：含从手机导出的 openclaw.json（真实 API key /
+# qqbot clientSecret）、rootfs 运行时快照（~59MB），仅供本地查阅，禁止入库。
+_device-notes/
+
 # Agent workspace metadata (local memory, not part of the project)
 .workbuddy/

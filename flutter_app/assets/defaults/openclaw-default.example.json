@@ -1,0 +1,399 @@
+{
+  "meta": {
+    "lastTouchedVersion": "2026.11.11",
+    "migrations": {
+      "modelPolicyAllowlist": true,
+      "utilityModelSeparation": true,
+      "skillWorkshopPlugin": true,
+      "skillLibraryToolSplit": true,
+      "webhookListeners": {
+        "telegram": [],
+        "feishu": [],
+        "nextcloud-talk": []
+      }
+    }
+  },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "custom-openai": {
+        "baseUrl": "https://token-plan-cn.xiaomimimo.com/v1",
+        "apiKey": "REPLACE_WITH_YOUR_KEY",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "mimo-v2.6-flash",
+            "name": "mimo-v2.6-flash",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 128000,
+            "maxTokens": 8192
+          }
+        ]
+      },
+      "custom-openai-2": {
+        "api": "openai-completions",
+        "apiKey": "REPLACE_WITH_YOUR_KEY",
+        "baseUrl": "https://token-plan-cn.xiaomimimo.com/v1",
+        "models": [
+          {
+            "id": "mimo-v2.6-pro",
+            "name": "mimo-v2.6-pro",
+            "input": [
+              "text"
+            ],
+            "reasoning": false,
+            "contextWindow": 128000,
+            "maxTokens": 8192,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          },
+          {
+            "id": "mimo-v2.6-flash",
+            "name": "mimo-v2.6-flash",
+            "input": [
+              "text"
+            ],
+            "reasoning": false,
+            "contextWindow": 128000,
+            "maxTokens": 8192,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          },
+          {
+            "id": "mimo-v2.6-pro-ultraspeed",
+            "name": "mimo-v2.6-pro-ultraspeed",
+            "input": [
+              "text"
+            ],
+            "reasoning": false,
+            "contextWindow": 128000,
+            "maxTokens": 8192,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ]
+      },
+      "open7749": {
+        "baseUrl": "https://open.774966.xyz/v1",
+        "apiKey": "REPLACE_WITH_YOUR_KEY",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "ywd/openai/gpt-oss-120b",
+            "name": "ywd/openai/gpt-oss-120b",
+            "reasoning": false,
+            "input": [
+              "text"
+            ],
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            },
+            "contextWindow": 128000,
+            "maxTokens": 8192
+          }
+        ]
+      },
+      "deepseek": {
+        "apiKey": "REPLACE_WITH_YOUR_KEY",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "models": [
+          {
+            "id": "deepseek-flash",
+            "name": "deepseek-flash",
+            "input": [
+              "text"
+            ],
+            "reasoning": false,
+            "contextWindow": 128000,
+            "maxTokens": 8192,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ],
+        "api": "openai-completions"
+      },
+      "custom-openai-3": {
+        "api": "openai-completions",
+        "apiKey": "REPLACE_WITH_YOUR_KEY",
+        "baseUrl": "https://api.xiaomimimo.com/v1",
+        "models": [
+          {
+            "id": "mimo-v2.6-pro-ultraspeed",
+            "name": "mimo-v2.6-pro-ultraspeed",
+            "input": [
+              "text"
+            ],
+            "reasoning": false,
+            "contextWindow": 128000,
+            "maxTokens": 8192,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0
+            }
+          }
+        ]
+      }
+    }
+  },
+  "agents": {
+    "defaults": {
+      "model": {
+        "primary": "custom-openai-2/mimo-v2.6-pro",
+        "fallbacks": [
+          "custom-openai-2/mimo-v2.6-flash",
+          "custom-openai-2/mimo-v2.6-pro-ultraspeed"
+        ]
+      },
+      "models": {
+        "open7749/ywd/openai/gpt-oss-120b": {},
+        "custom-openai-2/mimo-v2.6-pro": {},
+        "custom-openai/mimo-v2.6-flash": {},
+        "deepseek/deepseek-flash": {}
+      },
+      "workspace": "/root/.openclaw/workspace",
+      "compaction": {
+        "mode": "safeguard"
+      },
+      "modelPolicy": {
+        "allow": [
+          "open7749/ywd/openai/gpt-oss-120b",
+          "custom-openai-2/mimo-v2.6-pro",
+          "custom-openai/mimo-v2.6-flash",
+          "deepseek/deepseek-flash"
+        ]
+      },
+      "blockStreamingDefault": "on",
+      "blockStreamingBreak": "text_end",
+      "blockStreamingChunk": {
+        "minChars": 200,
+        "maxChars": 800,
+        "breakPreference": "paragraph"
+      },
+      "blockStreamingCoalesce": {
+        "minChars": 300,
+        "maxChars": 1500,
+        "idleMs": 800
+      },
+      "maxConcurrent": 2
+    },
+    "entries": {
+      "main": {}
+    }
+  },
+  "commands": {
+    "native": "auto",
+    "nativeSkills": "auto",
+    "restart": true
+  },
+  "discovery": {
+    "mdns": {
+      "mode": "off"
+    }
+  },
+  "memory": {
+    "search": {
+      "enabled": true
+    }
+  },
+  "gateway": {
+    "mode": "local",
+    "bind": "loopback",
+    "reload": {
+      "mode": "hybrid"
+    },
+    "nodes": {
+      "commands": {
+        "allow": [
+          "camera.clip",
+          "camera.list",
+          "camera.snap",
+          "canvas.eval",
+          "canvas.navigate",
+          "canvas.snapshot",
+          "flash.off",
+          "flash.on",
+          "flash.status",
+          "flash.toggle",
+          "haptic.vibrate",
+          "location.get",
+          "screen.record",
+          "sensor.list",
+          "sensor.read",
+          "serial.connect",
+          "serial.disconnect",
+          "serial.list",
+          "serial.read",
+          "serial.write"
+        ],
+        "deny": []
+      }
+    }
+  },
+  "plugins": {
+    "entries": {
+      "deepseek": {
+        "enabled": false
+      },
+      "anthropic": {
+        "enabled": false
+      },
+      "xai": {
+        "enabled": false
+      },
+      "ollama": {
+        "enabled": false
+      },
+      "canvas": {
+        "enabled": false
+      },
+      "cua-computer": {
+        "enabled": false
+      },
+      "openclaw-qqbot": {
+        "enabled": true
+      }
+    }
+  },
+  "skills": {
+    "entries": {
+      "1password": {
+        "enabled": false
+      },
+      "blogwatcher": {
+        "enabled": false
+      },
+      "blucli": {
+        "enabled": false
+      },
+      "camsnap": {
+        "enabled": false
+      },
+      "coding-agent": {
+        "enabled": false
+      },
+      "eightctl": {
+        "enabled": false
+      },
+      "gemini": {
+        "enabled": false
+      },
+      "gifgrep": {
+        "enabled": false
+      },
+      "gog": {
+        "enabled": false
+      },
+      "goplaces": {
+        "enabled": false
+      },
+      "himalaya": {
+        "enabled": false
+      },
+      "mcporter": {
+        "enabled": false
+      },
+      "model-usage": {
+        "enabled": false
+      },
+      "obsidian": {
+        "enabled": false
+      },
+      "openai-whisper": {
+        "enabled": false
+      },
+      "openai-whisper-api": {
+        "enabled": false
+      },
+      "openhue": {
+        "enabled": false
+      },
+      "oracle": {
+        "enabled": false
+      },
+      "ordercli": {
+        "enabled": false
+      },
+      "sag": {
+        "enabled": false
+      },
+      "sherpa-onnx-tts": {
+        "enabled": false
+      },
+      "songsee": {
+        "enabled": false
+      },
+      "sonoscli": {
+        "enabled": false
+      },
+      "spotify-player": {
+        "enabled": false
+      },
+      "summarize": {
+        "enabled": false
+      },
+      "tmux": {
+        "enabled": false
+      },
+      "trello": {
+        "enabled": false
+      },
+      "video-frames": {
+        "enabled": false
+      },
+      "xurl": {
+        "enabled": false
+      },
+      "weibo-hot": {
+        "enabled": false
+      }
+    }
+  },
+  "bootstrap": {
+    "qqbot": {
+      "appId": "REPLACE_WITH_YOUR_QQBOT_APPID",
+      "clientSecret": "REPLACE_WITH_YOUR_QQBOT_SECRET"
+    }
+  },
+  "auth": {
+    "profiles": {
+      "custom-openai-2:default": {
+        "provider": "custom-openai-2",
+        "mode": "api_key"
+      },
+      "custom-openai-2:models-json": {
+        "provider": "custom-openai-2",
+        "mode": "api_key"
+      }
+    }
+  }
+}

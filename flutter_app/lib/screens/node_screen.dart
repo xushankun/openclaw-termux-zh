@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/node_provider.dart';
+import '../services/gateway_endpoint.dart';
 import '../services/preferences_service.dart';
 import '../widgets/node_controls.dart';
 
@@ -31,7 +32,8 @@ class _NodeScreenState extends State<NodeScreen> {
     final prefs = PreferencesService();
     await prefs.init();
     final host = prefs.nodeGatewayHost ?? '127.0.0.1';
-    final port = prefs.nodeGatewayPort ?? 18789;
+    // 默认端口按包名取：共存包 19089，正式包 18789。
+    final port = prefs.nodeGatewayPort ?? await GatewayEndpoint.defaultPort();
     final token = prefs.nodeGatewayToken ?? '';
     setState(() {
       _isLocal = host == '127.0.0.1' || host == 'localhost';
@@ -115,7 +117,7 @@ class _NodeScreenState extends State<NodeScreen> {
                                 controller: _portController,
                                 decoration: InputDecoration(
                                   labelText: l10n.t('nodeGatewayPort'),
-                                  hintText: '18789',
+                                  hintText: '${GatewayEndpoint.port}',
                                 ),
                                 keyboardType: TextInputType.number,
                               ),
@@ -136,7 +138,7 @@ class _NodeScreenState extends State<NodeScreen> {
                                   final host = _hostController.text.trim();
                                   final port = int.tryParse(
                                           _portController.text.trim()) ??
-                                      18789;
+                                      GatewayEndpoint.port;
                                   final token = _tokenController.text.trim();
                                   if (host.isNotEmpty) {
                                     provider.connectRemote(host, port,

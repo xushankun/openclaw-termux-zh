@@ -64,8 +64,16 @@ class BootstrapManager(
     )
 
     fun setupDirectories() {
+        // rootfsDir 就是 guest 的 `/`，必须单独处理：给它 world-writable
+        // 会让 OpenClaw 的安全检查判定临时根不安全而拒绝启动 sidecar
+        //（channels 全部起不来，qqbot 永远不连）。其余目录仍在 App 私有
+        // 沙箱内，保持原行为。
+        HostFilesystem.ensureDirectoryReady(
+            rootfsDir,
+            "Ubuntu rootfs directory",
+            worldWritable = false,
+        )
         listOf(
-            rootfsDir to "Ubuntu rootfs directory",
             tmpDir to "temporary directory",
             homeDir to "home directory",
             configDir to "config directory",

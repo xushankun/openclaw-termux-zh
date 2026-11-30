@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import '../models/ai_provider.dart';
 import '../models/custom_provider_preset.dart';
+import 'gateway_endpoint.dart';
 import 'native_bridge.dart';
 import 'preferences_service.dart';
 
@@ -15,7 +16,6 @@ class ProviderConfigService {
   static const _customOpenaiContextWindow = 128000;
   static const _customOpenaiMaxTokens = 8192;
   static const _localGatewayMode = 'local';
-  static const _defaultGatewayPort = 18789;
   static const _defaultWorkspace = '/root/.openclaw/workspace';
   static const _defaultProvider = AiProvider.deepseek;
   static const _legacyYwdProviderIds = {'api7749', '7749api'};
@@ -856,7 +856,9 @@ class ProviderConfigService {
     if (!_isNonEmptyString(gateway['mode'])) {
       gateway['mode'] = _localGatewayMode;
     }
-    gateway.putIfAbsent('port', () => _defaultGatewayPort);
+    if (gateway['port'] == null) {
+      gateway['port'] = await GatewayEndpoint.defaultPort();
+    }
     if (!_isNonEmptyString(gateway['bind'])) {
       gateway['bind'] = 'loopback';
     }

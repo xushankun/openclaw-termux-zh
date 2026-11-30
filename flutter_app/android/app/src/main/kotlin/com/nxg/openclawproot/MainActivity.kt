@@ -100,6 +100,12 @@ class MainActivity : FlutterActivity() {
                 "getNativeLibDir" -> {
                     result.success(nativeLibDir)
                 }
+                // 共存包（appIdSuffix=.v4）与正式包装在同一台设备上，
+                // Dart 侧要靠包名判断自己是不是 side 版本，才能选一个
+                // 不冲突的默认网关端口。
+                "getApplicationId" -> {
+                    result.success(packageName)
+                }
                 "getRuntimeCompatibilityInfo" -> {
                     val pageSize = try {
                         Os.sysconf(OsConstants._SC_PAGESIZE)
@@ -235,9 +241,12 @@ class MainActivity : FlutterActivity() {
                 }
                 "startGateway" -> {
                     try {
+                        // 端口由 GatewayService 按包名 + 用户设置自行解析；
+                        // 这里只在 Dart 明确指定时才透传，避免共存包被写成
+                        // 正式包的 18789。
                         GatewayService.start(
                             applicationContext,
-                            call.argument<Int>("port") ?: GatewayService.DEFAULT_GATEWAY_PORT
+                            call.argument<Int>("port") ?: 0
                         )
                         result.success(true)
                     } catch (e: Exception) {
@@ -259,7 +268,9 @@ class MainActivity : FlutterActivity() {
                 "isGatewayRunning" -> {
                     Thread {
                         try {
-                            val running = GatewayService.isProcessAlive()
+                            // 必须传 context：共存包要按包名解析自己的端口，
+                            // 否则会探测到正式包 18789 上的网关并误判为运行中。
+                            val running = GatewayService.isProcessAlive(applicationContext)
                             runOnUiThread { result.success(running) }
                         } catch (e: Exception) {
                             runOnUiThread {

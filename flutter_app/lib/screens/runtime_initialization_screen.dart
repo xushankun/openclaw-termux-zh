@@ -384,6 +384,8 @@ class _RuntimeInitializationScreenState
     final colors = theme.colorScheme;
     final activity = RuntimeInitializationView.activity(stage, languageCode);
     final stageIndex = _stageIndex(stage);
+    // 复盘安装失败时唯一可用的信息就是这句 error，别再丢掉它。
+    final errorText = provider.state.error?.trim() ?? '';
 
     return Padding(
       key: const ValueKey('progress'),
@@ -461,16 +463,21 @@ class _RuntimeInitializationScreenState
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 250),
                       child: Text(
+                        // 失败时必须把真实原因露出来。原来这里只有一句
+                        //「没有修改你的数据，可以安全重试」，用户看不到
+                        // 任何可排查的信息，只能反复点重试。
                         failed
-                            ? (_isChinese
-                                ? '没有修改你的数据，可以安全重试'
-                                : 'Your data is unchanged; retry safely')
+                            ? (errorText.isNotEmpty
+                                ? errorText
+                                : (_isChinese
+                                    ? '没有修改你的数据，可以安全重试'
+                                    : 'Your data is unchanged; retry safely'))
                             : activity,
-                        key: ValueKey('$stage-$activity'),
-                        maxLines: 2,
+                        key: ValueKey('$stage-$activity-$errorText'),
+                        maxLines: failed ? 6 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
+                          color: failed ? colors.error : colors.onSurfaceVariant,
                           height: 1.4,
                         ),
                       ),
@@ -546,9 +553,22 @@ class _RuntimeInitializationScreenState
                       key: const Key('initialization-log'),
                       controller: _logController,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                      itemCount: provider.logs.length + (failed ? 0 : 1),
+                      itemCount: provider.logs.length +
+                          (failed && errorText.isNotEmpty
+                              ? 1
+                              : (failed ? 0 : 1)),
                       itemBuilder: (context, index) {
-                        final active = index == provider.logs.length;
+                        // 失败原因追加成最后一条动态：部署日志往往停在
+                        // 出错前一步，真正的原因只有 state.error 里有。
+                        if (failed && index == provider.logs.length) {
+                          return _ActivityRow(
+                            text: errorText,
+                            active: false,
+                            isLast: true,
+                            pulse: _activityPulse,
+                          );
+                        }
+                        final active = !failed && index == provider.logs.length;
                         final text = active ? activity : provider.logs[index];
                         return _ActivityRow(
                           text: text,

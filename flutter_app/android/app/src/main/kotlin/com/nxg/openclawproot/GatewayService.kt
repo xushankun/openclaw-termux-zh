@@ -34,14 +34,60 @@ class GatewayService : Service() {
             private set
         var logSink: EventChannel.EventSink? = null
         const val DEFAULT_GATEWAY_PORT = 18789
+
+        /** 共存包（applicationId 带后缀）的默认端口，与 Dart 侧
+         *  AppConstants.sideGatewayPort 保持一致。 */
+        const val SIDE_GATEWAY_PORT = 19089
+
+        /** 正式包的 applicationId；任何带后缀的包都算共存包。 */
+        private const val OFFICIAL_APP_ID = "com.junwan666.openclawzh"
+
+        /** 与 Dart 侧 PreferencesService 共用的存储名与 key。 */
+        private const val PREFS_NAME = "FlutterSharedPreferences"
+        private const val PREF_KEY_GATEWAY_PORT = "flutter.local_gateway_port"
+
         private const val EXTRA_PORT = "port"
 
         /** Port the gateway is expected to listen on; kept in sync with the
          *  service instance so port probes keep working after a restart. */
         @Volatile private var activePort: Int = DEFAULT_GATEWAY_PORT
 
+        /** 是否已经按包名 + 持久化配置解析过一次默认端口。 */
+        @Volatile private var portResolved = false
+
         private var instance: GatewayService? = null
         private val mainHandler = Handler(Looper.getMainLooper())
+
+        /**
+         * 解析本包应当使用的网关端口。
+         *
+         * 历史问题：这里原来把 [activePort] 硬编码成 18789，而 v3 正式包也
+         * 跑在 18789 上。共存包（.v4 / .test）启动时 [isProcessAlive] 探测
+         * 18789 会连上**别人的**网关，误判成"自己已在运行"，于是直接拒绝
+         * 启动、界面永远停在"启动中"。所以必须按包名算出本包自己的端口，
+         * 并且优先采用用户在设置里保存的值。
+         */
+        private fun resolvePort(context: Context): Int {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val saved = prefs.getInt(PREF_KEY_GATEWAY_PORT, 0)
+            if (saved in 1024..65535) return saved
+            val isSideBuild = context.packageName != OFFICIAL_APP_ID
+            return if (isSideBuild) SIDE_GATEWAY_PORT else DEFAULT_GATEWAY_PORT
+        }
+
+        /** 幂等地把 [activePort] 修正成本包应有的端口。 */
+        @Synchronized
+        private fun ensureActivePort(context: Context) {
+            if (portResolved) return
+            activePort = resolvePort(context)
+            portResolved = true
+        }
+
+        /** 供 MainActivity / Dart 侧查询本包实际使用的端口。 */
+        fun currentPort(context: Context): Int {
+            ensureActivePort(context)
+            return instance?.port ?: activePort
+        }
 
         private fun isGatewayPortResponding(
             port: Int = instance?.port ?: activePort,
@@ -59,8 +105,13 @@ class GatewayService : Service() {
 
         /** Check if the gateway process is actually alive (not just the flag).
          *  Includes a loopback port probe so Flutter can still detect an
-         *  already-running gateway even if the service instance was recreated. */
-        fun isProcessAlive(): Boolean {
+         *  already-running gateway even if the service instance was recreated.
+         *
+         *  [context] 用于解析本包该用的端口；不传则沿用 [activePort]。共存包
+         *  必须传入，否则会去探测 18789 上别的包的网关而产生误判。 */
+        fun isProcessAlive(context: Context? = null): Boolean {
+            if (context != null) ensureActivePort(context)
+
             val inst = instance
             if (inst?.stopping == true) return false
 
@@ -82,10 +133,14 @@ class GatewayService : Service() {
             return false
         }
 
-        fun start(context: Context, port: Int = DEFAULT_GATEWAY_PORT) {
-            activePort = port
+        fun start(context: Context, port: Int = 0) {
+            // Dart 侧未显式指定端口时，按包名 + 用户设置自行解析，
+            // 避免共存包默认落到正式包的 18789 上。
+            val target = if (port in 1024..65535) port else resolvePort(context)
+            activePort = target
+            portResolved = true
             val intent = Intent(context, GatewayService::class.java)
-            intent.putExtra(EXTRA_PORT, port)
+            intent.putExtra(EXTRA_PORT, target)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
@@ -99,6 +154,10 @@ class GatewayService : Service() {
         }
 
         fun stopAndWait(context: Context, timeoutMs: Long = 15_000L): Boolean {
+            // 先按本包应有的端口解析一次，避免探测到别的包（如正式包 18789）
+            // 的网关，把"别人还在跑"当成"自己没停干净"。
+            ensureActivePort(context)
+
             val existing = instance
             if (existing == null && isGatewayPortResponding()) {
                 stop(context)
@@ -237,8 +296,14 @@ class GatewayService : Service() {
             updateNotificationRunning()
             return START_STICKY
         }
-        port = intent?.getIntExtra(EXTRA_PORT, activePort) ?: activePort
+        port = intent?.getIntExtra(EXTRA_PORT, 0) ?: 0
+        if (port !in 1024..65535) {
+            // 服务被系统重启时 intent 可能为 null 或没带端口，此时必须重新
+            // 解析，否则会退回硬编码的 18789 而撞上别的包。
+            port = resolvePort(applicationContext)
+        }
         activePort = port
+        portResolved = true
         stopping = false
         acquireWakeLock()
         startGateway()

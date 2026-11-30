@@ -8,6 +8,7 @@ import 'package:xterm/xterm.dart';
 import '../l10n/app_localizations.dart';
 import '../services/message_platform_config_service.dart';
 import '../services/native_bridge.dart';
+import '../services/openclaw_config_repair_service.dart';
 import '../services/terminal_output_buffer.dart';
 import '../services/terminal_service.dart';
 import '../widgets/terminal_toolbar.dart';
@@ -47,6 +48,11 @@ class _QqbotInstallerScreenState extends State<QqbotInstallerScreen> {
     _pty?.kill();
     _pty = null;
     try {
+      // 插件安装走的是 `openclaw plugins install`，它同样会做临时根安全检查。
+      // PRoot 的虚拟根 `/` 是 0777 且无 sticky 位，不先修权限的话命令会直接
+      // 以 `No safe OpenClaw temp root is available` 退出（code 1），
+      // 用户只看到安装失败却不知道原因。
+      await OpenClawConfigRepairService.ensureSafeTempRoot();
       final config = await TerminalService.getProotShellConfig();
       final args = TerminalService.buildProotArgs(
         config,
@@ -60,9 +66,13 @@ class _QqbotInstallerScreenState extends State<QqbotInstallerScreen> {
           '/bin/bash',
           '-lc',
           'echo "=== OpenClaw QQ Bot Plugin Installer ===" && '
-              'echo "Installing ${MessagePlatformConfigService.qqbotPluginPackage}" && '
+              'echo "Installing ${MessagePlatformConfigService.qqbotPluginDisplayName}" && '
               'echo "" && '
-              'openclaw plugins install ${MessagePlatformConfigService.qqbotPluginPackage}',
+              // --force 覆盖可能存在的半装状态；--accept-capabilities 跳过
+              // 交互确认（PRoot 下没有 tty 会直接卡死）；--pin 固定版本。
+              'openclaw plugins install '
+              '${MessagePlatformConfigService.qqbotPluginPackage} '
+              '--force --accept-capabilities --pin',
         ]);
 
       _pty = Pty.start(

@@ -86,7 +86,10 @@ class _SplashScreenState extends State<SplashScreen>
       await prefs.init();
 
       // Resolve the configured gateway port before any screen builds a URL.
-      GatewayEndpoint.setPort(prefs.localGatewayPort);
+      // side 包（.v4）没有保存过端口时默认走 19089。
+      GatewayEndpoint.setPort(
+        prefs.localGatewayPortOr(await GatewayEndpoint.defaultPort()),
+      );
 
       // Auto-export snapshot when app version changes (#55)
       try {

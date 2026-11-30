@@ -9,6 +9,7 @@ import 'native_bridge.dart';
 import 'preferences_service.dart';
 import 'dashboard_url_resolver.dart';
 import 'message_platform_config_service.dart';
+import 'openclaw_config_repair_service.dart';
 import 'provider_config_service.dart';
 import 'gateway_endpoint.dart';
 
@@ -23,6 +24,9 @@ class GatewayService {
   bool _dashboardUrlProbeInFlight = false;
   DateTime? _lastDashboardUrlProbeAt;
   bool _stateSyncInFlight = false;
+  /// 连续健康探测失败次数；进程存活但端口不响应时用来判断是否该降级状态。
+  int _consecutiveHealthFailures = 0;
+  static const int _healthFailureLimit = 3;
   static final _leadingTimestamp = RegExp(r'^(\d{4}-\d{2}-\d{2}T\S+)\s+(.*)$');
   static final _boxDrawing = RegExp('[\\u2500-\\u257F\\u25C6\\u25C7]+');
 
@@ -174,8 +178,9 @@ class GatewayService {
 
     final alreadyRunning = await NativeBridge.isGatewayRunning();
     if (alreadyRunning) {
-      // Write allowCommands config so the next gateway restart picks it up,
+      // Write node command allowlist so the next gateway restart picks it up,
       // and in case the running gateway supports config hot-reload.
+      await MessagePlatformConfigService.migrateQqbotConfigIfNeeded();
       await _writeNodeAllowConfig();
       _startingAt = DateTime.now();
       _updateState(_state.copyWith(
@@ -237,17 +242,16 @@ class GatewayService {
         _ensureHealthCheck();
 
         final healthy = await checkHealth();
-        final preserveRunningState = !healthy &&
-            (_state.status == GatewayStatus.running ||
-                _state.startedAt != null);
+        // 进程活着 ≠ 网关可用。PRoot 下网关会先崩一次再自我重启，重启期间
+        // 老进程还在、监听端口却已经没了（/health 连不上）。以前这里只要
+        // 曾经 startedAt 过就一路 preserve 成 running，界面于是长期显示
+        // 「运行中」而实际端口是死的，用户点开 Web UI 直接失败。
+        // 因此只有「探测过且健康」才保留 running，否则一律回落到 starting
+        // 让上层继续重试探测。
         _updateState(_state.copyWith(
-          status: healthy || preserveRunningState
-              ? GatewayStatus.running
-              : GatewayStatus.starting,
+          status: healthy ? GatewayStatus.running : GatewayStatus.starting,
           clearError: true,
-          startedAt: healthy || preserveRunningState
-              ? (_state.startedAt ?? DateTime.now())
-              : null,
+          startedAt: healthy ? (_state.startedAt ?? DateTime.now()) : null,
           dashboardUrl: dashboardUrl,
         ));
 
@@ -503,9 +507,14 @@ class GatewayService {
     return null;
   }
 
-  /// Patch /root/.openclaw/openclaw.json to clear denyCommands and set
-  /// allowCommands for all node capabilities. This is the config file the
-  /// gateway actually reads (not a separate gateway.json).
+  /// `script` 里的 Node 脚本会按 2026.11 的 schema 写
+  /// `gateway.nodes.commands.allow/deny`。
+  ///
+  /// 历史实现写的是 `allowCommands` / `denyCommands`，这两个键在 2026.11
+  /// 中已不存在，写进去会让所有 CLI 立刻报
+  /// `Unrecognized keys: "allowCommands", "denyCommands"`。
+  /// 这里同时负责把旧键就地迁移掉，App 每次 start()/重连都会调用本方法，
+  /// 因此也是旧配置的自愈点。
   Future<void> _writeNodeAllowConfig() async {
     const allowCommands = [
       'camera.snap',
@@ -539,8 +548,21 @@ let c = {};
 try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {}
 if (!c.gateway) c.gateway = {};
 if (!c.gateway.nodes) c.gateway.nodes = {};
-c.gateway.nodes.denyCommands = [];
-c.gateway.nodes.allowCommands = $allowJson;
+const n = c.gateway.nodes;
+const cmds = (n.commands && typeof n.commands === "object") ? n.commands : {};
+const allow = new Set(Array.isArray(cmds.allow) ? cmds.allow : []);
+const deny = new Set(Array.isArray(cmds.deny) ? cmds.deny : []);
+// 迁移 App 旧版本反写的两个键
+for (const [legacy, dst] of [["allowCommands", allow], ["denyCommands", deny]]) {
+  const v = n[legacy];
+  if (Array.isArray(v)) { for (const cmd of v) dst.add(cmd); }
+  delete n[legacy];
+}
+for (const cmd of $allowJson) allow.add(cmd);
+n.commands = { allow: [...allow].sort(), deny: [...deny].sort() };
+if (c.meta && typeof c.meta === "object") {
+  c.meta.lastTouchedVersion = "${AppConstants.pinnedOpenClawVersion}";
+}
 fs.writeFileSync(p, JSON.stringify(c, null, 2));
 ''';
     var prootOk = false;
@@ -554,7 +576,7 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
 
     // Direct file I/O fallback (#56): if proot/node isn't ready, write the
     // config directly on the Android filesystem so the gateway still picks
-    // up allowCommands on next start.
+    // up the command allowlist on next start.
     if (!prootOk) {
       try {
         final filesDir = await NativeBridge.getFilesDir();
@@ -571,8 +593,37 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
         final gw = config['gateway'] as Map<String, dynamic>;
         gw.putIfAbsent('nodes', () => <String, dynamic>{});
         final nodes = gw['nodes'] as Map<String, dynamic>;
-        nodes['denyCommands'] = <String>[];
-        nodes['allowCommands'] = allowCommands;
+        // 与 Node 分支保持一致：先迁移旧键，再写新键。
+        final allow = <String>{};
+        final deny = <String>{};
+        final existing = nodes['commands'];
+        if (existing is Map) {
+          for (final entry in existing.entries) {
+            final list = entry.value;
+            if (list is List) {
+              final target = entry.key == 'deny' ? deny : allow;
+              target.addAll(list.map((e) => '$e'));
+            }
+          }
+        }
+        for (final legacy in const ['allowCommands', 'denyCommands']) {
+          final value = nodes.remove(legacy);
+          if (value is List) {
+            (legacy == 'denyCommands' ? deny : allow)
+                .addAll(value.map((e) => '$e'));
+          }
+        }
+        allow.addAll(allowCommands);
+        nodes['commands'] = <String, dynamic>{
+          'allow': allow.toList()..sort(),
+          'deny': deny.toList()..sort(),
+        };
+        final meta = config['meta'];
+        final metaMap = meta is Map
+            ? Map<String, dynamic>.from(meta)
+            : <String, dynamic>{};
+        metaMap['lastTouchedVersion'] = AppConstants.pinnedOpenClawVersion;
+        config['meta'] = metaMap;
         configFile.parent.createSync(recursive: true);
         configFile.writeAsStringSync(
           const JsonEncoder.withIndent('  ').convert(config),
@@ -633,7 +684,13 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
       await ProviderConfigService.migrateCustomProviderConfigIfNeeded();
       await ProviderConfigService.ensureGatewayDefaults();
       await MessagePlatformConfigService.migrateFeishuConfigIfNeeded();
+      await MessagePlatformConfigService.migrateQqbotConfigIfNeeded();
       await _writeNodeAllowConfig();
+      // 根目录权限必须在网关启动前修好：PRoot 的 `/` 是 0777 且无 sticky，
+      // 网关会以「No safe OpenClaw temp root is available」拒绝启动。
+      await OpenClawConfigRepairService.ensureSafeTempRoot();
+      // 否则会卡在 GatewayLockNamespaceError 上反复重试。
+      await OpenClawConfigRepairService.clearGatewayLocks();
       final refreshedDashboardUrl = await _readConfiguredDashboardUrl();
       if (refreshedDashboardUrl != null) {
         await _persistDashboardUrl(refreshedDashboardUrl);
@@ -725,6 +782,7 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
   Future<void> _checkHealth() async {
     try {
       final response = await _probeGatewayHealth();
+      _consecutiveHealthFailures = 0;
 
       if (response.statusCode < 500 && _state.status != GatewayStatus.running) {
         _updateState(_state.copyWith(
@@ -763,6 +821,26 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
           logs: [..._state.logs, _ts('[WARN] Gateway process not running')],
         ));
         _cancelAllTimers();
+        return;
+      }
+
+      // 进程还在但连不上：PRoot 下网关自我重启时会出现这种「僵尸运行中」。
+      // 累计失败次数，超过阈值就把状态降回 starting，既不让界面撒谎，也给
+      // 后续重启留出机会；真正的进程消失走上一个分支。
+      if (isRunning) {
+        _consecutiveHealthFailures++;
+        if (_consecutiveHealthFailures >= _healthFailureLimit &&
+            _state.status == GatewayStatus.running) {
+          _updateState(_state.copyWith(
+            status: GatewayStatus.starting,
+            clearStartedAt: true,
+            logs: [
+              ..._state.logs,
+              _ts('[WARN] Gateway process alive but not listening; '
+                  'waiting for it to come back'),
+            ],
+          ));
+        }
       }
     }
   }

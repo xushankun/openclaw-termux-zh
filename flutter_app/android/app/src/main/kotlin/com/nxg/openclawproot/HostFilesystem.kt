@@ -3,7 +3,28 @@ package com.junwan666.openclawzh
 import java.io.File
 
 object HostFilesystem {
-    fun ensureDirectoryReady(path: String, label: String): File {
+    /**
+     * [worldWritable] 是给 PRoot `--root-id` 用的历史选项：把目录设成 0777
+     * 让 guest 里的 root 能写。但它有一个致命副作用 —— PRoot 会把 rootfs
+     * 目录本身当作 guest 的 `/`，于是 `/` 变成 `drwxrwxrwx`。OpenClaw 2026.11
+     * 起来的安全检查会遍历临时根的所有祖先，只要有一个 group/world 可写且
+     * 没有 sticky 位就判定「不安全」，直接拒绝启动 sidecar：
+     *
+     *   sidecars failed to start: WorkerTaskError:
+     *   No safe OpenClaw temp root is available.
+     *   Temp workspace ancestor "/" is group/world writable without sticky protection
+     *
+     * 表现是网关能监听端口、`/health` 也返回 live，但 channels/sidecars 全部
+     * 起不来（`sidecars.channels 25ms` 一闪而过），qqbot 永远不连。
+     *
+     * 因此 rootfs 根目录不能给 world-writable；`--root-id` 在 guest 里本来就
+     * 是 uid 0，属主可写已经够用。
+     */
+    fun ensureDirectoryReady(
+        path: String,
+        label: String,
+        worldWritable: Boolean = true,
+    ): File {
         val dir = File(path)
         val parent = dir.parentFile
 
@@ -30,7 +51,9 @@ object HostFilesystem {
         }
 
         dir.setReadable(true, false)
-        dir.setWritable(true, false)
+        // ownerOnly=true 时只保留属主写权限（0755），避免把 guest 的 `/`
+        // 变成 world-writable 而触发 OpenClaw 的临时根安全检查。
+        dir.setWritable(true, !worldWritable)
         dir.setExecutable(true, false)
         return dir
     }

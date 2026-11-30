@@ -7,7 +7,7 @@
   <p>面向中文用户维护与分发的 OpenClaw Android 独立整合版本</p>
   <p>按需部署 Ubuntu RootFS、Node.js 与 OpenClaw 运行环境，重点优化中文文档、移动端配置体验与 Android 原生集成。</p>
   <p>
-    <img src="https://img.shields.io/badge/Release-v4.0.0-2563EB?style=for-the-badge" alt="Release v4.0.0" />
+    <img src="https://img.shields.io/badge/Release-v4.0.1-2563EB?style=for-the-badge" alt="Release v4.0.0" />
     <img src="https://img.shields.io/github/stars/JunWan666/openclaw-termux-zh?style=for-the-badge&logo=github" alt="GitHub stars" />
     <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License" />
@@ -48,12 +48,12 @@
 > - 节点能力中的 `Canvas` 目前仍是未实现状态，README 会展示能力规划，但这项功能现在不能当成已可用能力使用。
 > - 如果要长时间运行 Gateway、做局域网访问或后台保持会话，建议**关闭系统电池优化**，并正确授予存储等必要权限。
 
-## v4.0.0 变更
+## v4.0.1 变更
 
 - **移除本地模型**：不再包含 llama.cpp 安装、GGUF 模型管理、本地对话页与相关原生服务。
 - **语言收敛为中英双语**，默认简体中文；日语与繁体中文因翻译完整度不足已移除，相关区域回退到简体中文。
 - **轻量化打包**：不再把 300 MB 级运行环境塞进 APK，仓库与安装包体积大幅下降。
-- **运行环境升级**：Node.js `24.22.3`、npm `11.19.1`、OpenClaw `2026.11.12`。
+- **运行环境升级**：Node.js `24.22.3`、npm `11.19.1`、OpenClaw `2026.11.11`。
 - **移除遗留 Node CLI**：仓库不再提供 `openclawx` npm 命令，仅保留 Android 应用。
 - **AI 提供商收敛**：新建入口只保留 DeepSeek、小米 MiMo 与自定义 OpenAI 兼容端点；其余预设不再展示，已有配置仍可正常读取。
 - **插件版本固定**：QQ Bot 插件固定 `@tencent-connect/openclaw-qqbot@2.0.4`，微信安装器固定 `@2.1.4`，避免 `@latest` 引入不兼容。
@@ -142,12 +142,12 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.0.0`（轻量包，不内置运行时；`versionCode 2083`）
+- 当前版本：`v4.0.1`（轻量包，不内置运行时；`versionCode 84`）
 - 上一个正式版本：`v3.0.1`（内置运行时版本，已归档）
 - 发布说明：[release/v3.0.1/Release.zh.md](release/v3.0.1/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
 
-> v4.0.0 移除本地模型、语言收敛为中英、运行环境升级至 OpenClaw `2026.11.12`，并不再内置运行时。运行时依赖清单见 [docs/runtime-dependencies.zh.md](docs/runtime-dependencies.zh.md)，与 v3.0.1 的逐项差异见 [docs/v3.0.1-vs-v4.0.0.zh.md](docs/v3.0.1-vs-v4.0.0.zh.md)。
+> v4.0.0 移除本地模型、语言收敛为中英、运行环境升级至 OpenClaw `2026.11.11`，并不再内置运行时。运行时依赖清单见 [docs/runtime-dependencies.zh.md](docs/runtime-dependencies.zh.md)，与 v3.0.1 的逐项差异见 [docs/v3.0.1-vs-v4.0.0.zh.md](docs/v3.0.1-vs-v4.0.0.zh.md)。
 
 ## v3.0.1 历史亮点
 
@@ -162,10 +162,11 @@
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v4.0.0-arm64-v8a.apk` | Android 10+ ARM64 手机和平板 | 13.4 MB（实测） | 见 Releases 页面 |
-| `OpenClaw-v4.0.0-arm64-v8a-side.apk` | 同上，需与旧版共存时使用 | 13.4 MB（实测） | 见 Releases 页面 |
+| `OpenClaw-v4.0.1-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 33.6 MB（实测） | 见 Releases 页面 |
 
-> `-side.apk` 使用独立包名 `com.junwan666.openclawzh.v4`，安装后不会覆盖已有的 `com.junwan666.openclawzh`，两者可同时存在。选择建议见 [Release.zh.md](release/v4.0.0/Release.zh.md)。
+> v4.0.1 起**只发布共存包**（包名 `com.junwan666.openclawzh.v4`）。安装后与已有的 `com.junwan666.openclawzh`（v3.0.1 等）并存，不会覆盖、不会影响它的数据与网关。
+>
+> 不再发布同包名的正式包：它会覆盖旧版，且本仓库 fork 构建未配置 release 签名，debug 签名与原版冲突，打出来也装不上。选择建议见 [Release.zh.md](release/v4.0.1/Release.zh.md)。
 
 ## 快速开始
 

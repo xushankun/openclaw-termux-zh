@@ -8,6 +8,7 @@ import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../models/message_platform.dart';
 import '../providers/gateway_provider.dart';
+import '../services/default_config_service.dart';
 import '../services/message_platform_config_service.dart';
 import 'qqbot_installer_screen.dart';
 import 'weixin_installer_screen.dart';
@@ -104,6 +105,38 @@ class _MessagePlatformDetailScreenState
     );
     _selectedDomain =
         widget.existingConfig?['domain'] as String? ?? _defaultFeishuDomain;
+    _prefillQqbotFromDefaults();
+  }
+
+  /// qqbot 没有现成配置时，用内置默认凭据预填表单。
+  ///
+  /// 内置默认配置里带着一组可用的 appId / clientSecret（仅本地构建有真实值，
+  /// 仓库里提交的是占位串）。以前这一步只在安装收尾时写进 `channels.qqbot`，
+  /// 一旦插件没装成、通道被刻意跳过，用户进到这个页面看到的就是两张空表单，
+  /// 只能自己去 QQ 开放平台翻一遍。这里补上预填，让「装插件 → 保存」就能用。
+  Future<void> _prefillQqbotFromDefaults() async {
+    if (!_isQqbot) return;
+    if (_appIdController.text.trim().isNotEmpty &&
+        _appSecretController.text.trim().isNotEmpty) {
+      return;
+    }
+    try {
+      final defaults = await DefaultConfigService().load();
+      if (defaults == null) return;
+      final credentials = DefaultConfigService.qqbotCredentials(defaults);
+      if (credentials == null) return;
+      if (!mounted) return;
+      setState(() {
+        if (_appIdController.text.trim().isEmpty) {
+          _appIdController.text = credentials.appId;
+        }
+        if (_appSecretController.text.trim().isEmpty) {
+          _appSecretController.text = credentials.secret;
+        }
+      });
+    } catch (_) {
+      // 预填失败不影响手动填写。
+    }
   }
 
   @override
@@ -147,6 +180,40 @@ class _MessagePlatformDetailScreenState
       _qqbotPluginStatus =
           installed ? _QqbotPluginStatus.ready : _QqbotPluginStatus.failed;
     });
+
+    // 插件装完后立刻校验一次配置：openclaw plugins install 会改写
+    // plugins.entries，若旧残留键（allowCommands/clientSecret 缺失等）
+    // 没清掉，首次启动网关仍会失败。这里提前把错误暴露出来。
+    if (!installed || !mounted) return;
+
+    // 插件装好之前不能写 channels.qqbot（网关会以 unknown channel id
+    // 拒绝配置），所以通道配置要等到这一刻才补：内置模板里的凭据到这里
+    // 才算真正生效，用户不必再去手填一遍。
+    await MessagePlatformConfigService.migrateQqbotConfigIfNeeded();
+    if (!mounted) return;
+
+    final error = await MessagePlatformConfigService.validateConfig();
+    if (!mounted || error == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.l10n.t(
+            'messagePlatformDetailConfigValidateFailed',
+            {'error': _shortError(error)},
+          ),
+        ),
+        duration: const Duration(seconds: 8),
+      ),
+    );
+  }
+
+  /// 只保留错误首行，避免把整段 CLI 日志糊到 SnackBar 上。
+  String _shortError(String raw) {
+    final line = raw
+        .split('\n')
+        .map((e) => e.trim())
+        .firstWhere((e) => e.isNotEmpty, orElse: () => raw.trim());
+    return line.length > 180 ? '${line.substring(0, 180)}...' : line;
   }
 
   Future<void> _refreshWeixinPluginStatus() async {
@@ -374,6 +441,23 @@ class _MessagePlatformDetailScreenState
       if (!mounted) return;
 
       if (_isQqbot) {
+        // 保存后先跑一遍 config validate：PRoot 下 `channels add` 不可用，
+        // 配置是手写的，schema 一旦写错网关会静默丢掉整个 channel。
+        final warning = await MessagePlatformConfigService.validateConfig();
+        if (!mounted) return;
+        if (warning != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                l10n.t(
+                  'messagePlatformDetailQqbotValidateWarning',
+                  {'error': _shortError(warning)},
+                ),
+              ),
+              duration: const Duration(seconds: 8),
+            ),
+          );
+        }
         await _showQqbotSavedDialog();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -723,7 +807,7 @@ class _MessagePlatformDetailScreenState
             const SizedBox(height: 12),
             Text(
               l10n.t('messagePlatformDetailQqbotPluginInstallHint', {
-                'package': MessagePlatformConfigService.qqbotPluginPackage,
+                'package': MessagePlatformConfigService.qqbotPluginDisplayName,
               }),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

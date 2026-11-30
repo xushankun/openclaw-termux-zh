@@ -1,7 +1,7 @@
 name: openclaw
 description: OpenClaw AI Gateway for Android - standalone, no Termux required.
 publish_to: 'none'
-version: 4.0.0+83
+version: 4.0.1+84
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -43,6 +43,7 @@ flutter:
     - assets/bionic_bypass.js
     - assets/resolv.conf
     - assets/ic_launcher.png
+    - assets/defaults/
   fonts:
     - family: DejaVuSansMono
       fonts:

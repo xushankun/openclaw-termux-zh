@@ -581,7 +581,7 @@ const Map<String, String> appStringsZhHans = {
   'messagePlatformDetailQqbotPluginInstallAction': '在终端中安装',
   'messagePlatformDetailQqbotTerminalTitle': 'QQ 机器人插件安装',
   'messagePlatformDetailQqbotTokenHint':
-      '\u4fdd\u5b58\u65f6\u4f1a\u6267\u884c openclaw channels add --channel qqbot --token "<AppID>:<AppSecret>"\u3002',
+      '\u4fdd\u5b58\u65f6\u4f1a\u76f4\u63a5\u5199\u5165 channels.qqbot\uff08appId / clientSecret / allowFrom\uff09\uff0c\u4e0d\u518d\u8c03\u7528 channels add\u3002',
   'messagePlatformDetailQqbotSavedTitle':
       'QQ \u673a\u5668\u4eba\u5df2\u7ed1\u5b9a',
   'messagePlatformDetailQqbotSavedBodyRunning':
@@ -596,6 +596,10 @@ const Map<String, String> appStringsZhHans = {
       '\u7f51\u5173\u5df2\u91cd\u542f\uff0cQQ \u673a\u5668\u4eba\u63a5\u5165\u5e94\u8be5\u5df2\u751f\u6548\u3002',
   'messagePlatformDetailGatewayRestartFailed':
       '\u91cd\u542f\u7f51\u5173\u5931\u8d25\uff1a{error}',
+  'messagePlatformDetailConfigValidateFailed':
+      '\u914d\u7f6e\u6821\u9a8c\u672a\u901a\u8fc7\uff0c\u7f51\u5173\u53ef\u80fd\u65e0\u6cd5\u52a0\u8f7d QQ \u673a\u5668\u4eba\uff1a{error}',
+  'messagePlatformDetailQqbotValidateWarning':
+      'QQ \u673a\u5668\u4eba\u5df2\u4fdd\u5b58\uff0c\u4f46\u914d\u7f6e\u6821\u9a8c\u62a5\u9519\uff1a{error}',
   'messagePlatformDetailWeixinUsageTitle':
       '\u5fae\u4fe1\u63a5\u5165\u6307\u5f15',
   'messagePlatformDetailWeixinUsageBody':

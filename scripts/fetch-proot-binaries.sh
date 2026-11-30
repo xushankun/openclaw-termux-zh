@@ -43,14 +43,26 @@ fetch_termux_pkg() {
 
     mkdir -p "$extract_dir"
     cd "$extract_dir"
-    ar x "$deb_file"
+    # macOS 自带的是 BSD ar，它把 `data.tar.xz/` 当成目录名，直接报
+    # "ar: data.tar.xz/: No such file or directory" 而解不出任何成员。
+    # 先试 ar（Linux 上是 GNU ar），没解出 data.tar.* 就退回 bsdtar，
+    # libarchive 能直接读 deb 容器。
+    ar x "$deb_file" 2>/dev/null || true
+    if [ ! -f data.tar.xz ] && [ ! -f data.tar.gz ] && [ ! -f data.tar.zst ]; then
+        rm -rf "${extract_dir:?}"/*
+        tar xf "$deb_file" -C "$extract_dir"
+    fi
     # Handle different compression formats
     if [ -f data.tar.xz ]; then
         tar xf data.tar.xz
     elif [ -f data.tar.gz ]; then
         tar xf data.tar.gz
     elif [ -f data.tar.zst ]; then
-        zstd -d data.tar.zst -o data.tar && tar xf data.tar
+        if command -v zstd >/dev/null 2>&1; then
+            zstd -d data.tar.zst -o data.tar && tar xf data.tar
+        else
+            tar --zstd -xf data.tar.zst
+        fi
     else
         tar xf data.tar.* 2>/dev/null
     fi

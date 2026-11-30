@@ -23,6 +23,17 @@ class NativeBridge {
     return await _channel.invokeMethod('getNativeLibDir');
   }
 
+  /// 当前 APK 的 applicationId。共存包带 `.v4` 后缀，用来区分端口。
+  static Future<String> getApplicationId() async {
+    try {
+      final value = await _channel.invokeMethod('getApplicationId');
+      return value is String ? value : '';
+    } catch (_) {
+      // 老版本原生层没有这个方法，按正式包处理。
+      return '';
+    }
+  }
+
   static Future<Map<String, dynamic>> getRuntimeCompatibilityInfo() async {
     final result = await _channel.invokeMethod('getRuntimeCompatibilityInfo');
     return Map<String, dynamic>.from(result as Map);

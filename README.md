@@ -142,12 +142,14 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.0.1`（轻量包，不内置运行时；`versionCode 84`）
-- 上一个正式版本：`v3.0.1`（内置运行时版本，已归档）
-- 发布说明：[release/v3.0.1/Release.zh.md](release/v3.0.1/Release.zh.md)
+- 当前版本：`v4.0.2`（**内置离线运行时**；`versionCode 85`）
+- 上一个正式版本：`v4.0.1`（轻量包，运行时联网下载）
+- 发布说明：[release/v4.0.1/Release.zh.md](release/v4.0.1/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
 
-> v4.0.0 移除本地模型、语言收敛为中英、运行环境升级至 OpenClaw `2026.11.11`，并不再内置运行时。运行时依赖清单见 [docs/runtime-dependencies.zh.md](docs/runtime-dependencies.zh.md)，与 v3.0.1 的逐项差异见 [docs/v3.0.1-vs-v4.0.0.zh.md](docs/v3.0.1-vs-v4.0.0.zh.md)。
+> v4.0.2 重新把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 400 MB。
+>
+> 运行时归档本身**不含任何用户配置与密钥**（`/root/.openclaw`、`/root/.ssh` 在打包阶段被排除）。模型与 QQ 机器人凭据由首次启动后自行填写。
 
 ## v3.0.1 历史亮点
 
@@ -158,11 +160,11 @@
 
 ## 下载指南
 
-> APK 仅支持 ARM64；运行环境在首次初始化时联网下载。
+> APK 仅支持 ARM64。v4.0.2 内置运行时，首次初始化无需联网。
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v4.0.1-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 33.6 MB（实测） | 见 Releases 页面 |
+| `OpenClaw-v4.0.2-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 约 400 MB | 见 Releases 页面 |
 
 > v4.0.1 起**只发布共存包**（包名 `com.junwan666.openclawzh.v4`）。安装后与已有的 `com.junwan666.openclawzh`（v3.0.1 等）并存，不会覆盖、不会影响它的数据与网关。
 >

@@ -615,14 +615,12 @@ class BootstrapService {
     OpenClawInstallOptions installOptions = const OpenClawInstallOptions(),
     bool forceBundledRuntime = false,
   }) async {
-    // 轻量包（hasBundledRuntime=false）根本没有 `assets/runtime/`，
-    // manifest 读不到会抛 `The asset does not exist or has empty data.`。
-    // 此时如果还带着 forceBundledRuntime，下方 `if (forceBundledRuntime)
-    // rethrow;` 会把这次「必然失败」当成致命错误，安装直接停在 2%，
-    // 用户只看到一句 Flutter 内部错误。既然是轻量包，就只可能走在线下载，
-    // 这里把强制位降级掉，让流程正常回退。
-    final effectiveForceBundled =
-        forceBundledRuntime && BundledRuntimeService.hasBundledRuntime;
+    // 只有 APK 真的带了 `assets/runtime/` 才允许走内置运行时路径。
+    // 探测不到时（轻量包）必须把强制位降级掉，否则下方
+    // `if (forceBundledRuntime) rethrow;` 会把这次「必然失败」当成致命错误，
+    // 安装直接停在 2%，用户只看到一句 Flutter 内部错误。
+    final effectiveForceBundled = forceBundledRuntime &&
+        await BundledRuntimeService.hasBundledRuntime();
     _cancelRequested = false;
     _downloadCancelToken = CancelToken();
     _lastSetupState = const SetupState();

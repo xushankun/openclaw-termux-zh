@@ -1020,7 +1020,7 @@ class OpenClawVersionService {
   Future<bool> _canRestoreBundledVersion(String version) async {
     // 轻量包没有 assets/runtime/，读 manifest 必然抛 asset 异常。
     // 先短路，避免每次安装都白抛一次异常（异常信息还会污染失败日志）。
-    if (!BundledRuntimeService.hasBundledRuntime) return false;
+    if (!await BundledRuntimeService.hasBundledRuntime()) return false;
     try {
       final manifest = await BundledRuntimeService().loadManifest();
       return isSameVersion(

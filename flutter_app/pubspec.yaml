@@ -1,7 +1,7 @@
 name: openclaw
 description: OpenClaw AI Gateway for Android - standalone, no Termux required.
 publish_to: 'none'
-version: 4.0.1+84
+version: 4.0.2+85
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -44,6 +44,11 @@ flutter:
     - assets/resolv.conf
     - assets/ic_launcher.png
     - assets/defaults/
+    # 离线运行环境归档。目录必须始终存在（哪怕只有 .gitkeep），否则
+    # `flutter build` 会因「asset directory doesn't exist」直接失败。
+    # 目录为空时构建出的 APK 就是轻量包，`BundledRuntimeService` 探测不到
+    # manifest 会自动回退到在线安装，两条路径自洽。
+    - assets/runtime/
   fonts:
     - family: DejaVuSansMono
       fonts:

@@ -9,6 +9,32 @@ import 'update_service.dart';
 
 /// Shared app update dialogs and install flow for dashboard/settings entrypoints.
 class UpdateFlowService {
+  /// 已是最新版本时的提示弹窗。
+  ///
+  /// 刻意用弹窗而不是 SnackBar：检查更新是用户主动发起的动作，结果需要
+  /// 明确停在屏幕上等他读完再手动关掉，SnackBar 自动消失容易让人以为
+  /// 刚才没点中。
+  static Future<void> showUpToDateDialog(BuildContext context) async {
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.t('settingsUpToDateTitle')),
+        content: Text(
+          l10n.t('settingsUpToDateBody', {
+            'current': AppConstants.version,
+          }),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.t('settingsUpToDateClose')),
+          ),
+        ],
+      ),
+    );
+  }
+
   static Future<void> showUpdateDialog(
     BuildContext context,
     UpdateResult result,

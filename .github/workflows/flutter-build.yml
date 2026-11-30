@@ -124,6 +124,25 @@ jobs:
       #
       # 构建前必须确认后缀真的生效，否则会静默产出「看起来是共存包、实际
       # 包名仍是正式包名」的产物，安装时就变成覆盖 v3。
+      #
+      # 关于「带不带运行时」：
+      # `assets/runtime/` 里的归档（约 352 MB）被 .gitignore 排除，CI 拿不到，
+      # 所以这里产出的是**轻量包**（约 34 MB，首次初始化联网下载运行时）。
+      # 需要内置运行时的离线包，在本地把归档放进 `flutter_app/assets/runtime/`
+      # 后 `flutter build apk --release`，产物约 400 MB。
+      # 两者功能一致，区别只在首次初始化是否消耗流量；
+      # `BundledRuntimeService` 会探测 manifest 是否存在并自动选择路径。
+      - name: Report runtime packaging mode
+        run: |
+          if [ -f flutter_app/assets/runtime/runtime-manifest.json ]; then
+            echo "### 本次构建：离线包（含内置运行时）" >> "$GITHUB_STEP_SUMMARY"
+            du -h flutter_app/assets/runtime/*.tar.gz >> "$GITHUB_STEP_SUMMARY" || true
+          else
+            echo "### 本次构建：轻量包（首次初始化联网下载运行时）" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "> 归档被 .gitignore 排除，CI 无法获取。" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build ARM64 APK (side-by-side)
         working-directory: flutter_app
         run: |

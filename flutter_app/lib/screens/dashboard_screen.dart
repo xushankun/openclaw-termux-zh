@@ -102,12 +102,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> _handleAppUpdateTap() async {
     if (_checkingAppUpdate) return;
 
-    final cachedResult = _latestAppUpdate;
-    if (cachedResult?.available == true) {
-      await UpdateFlowService.showUpdateDialog(context, cachedResult!);
-      return;
-    }
-
+    // 注意：这里不再复用 `_latestAppUpdate` 缓存里「有更新」的结果直接弹框。
+    // 缓存只服务于顶部角标的高亮，用户主动点击时必须真的去问一次 Release，
+    // 否则发版后旧缓存会让「检查更新」看起来毫无反应。
     final l10n = context.l10n;
     setState(() => _checkingAppUpdate = true);
     try {
@@ -118,9 +115,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (result.available) {
         await UpdateFlowService.showUpdateDialog(context, result);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.t('settingsLatestVersion'))),
-        );
+        await UpdateFlowService.showUpToDateDialog(context);
       }
     } catch (_) {
       if (!mounted) return;
@@ -228,22 +223,59 @@ class _DashboardScreenState extends State<DashboardScreen>
     final versionLabel = AppConstants.version.startsWith('v')
         ? AppConstants.version
         : 'v${AppConstants.version}';
+    final l10n = context.l10n;
+    final hasUpdate = _latestAppUpdate?.available == true;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withAlpha(90),
+    // 版本号本身就是「检查应用更新」的入口。之前它只是块纯展示的标签，
+    // 旁边再单放一个按钮，用户第一反应都是去点版本号，点了没反应。
+    return Tooltip(
+      message: hasUpdate
+          ? l10n.t('settingsUpdateAvailableTitle')
+          : l10n.t('settingsTapVersionHint'),
+      child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: theme.colorScheme.outline.withAlpha(120),
-        ),
-      ),
-      child: Text(
-        versionLabel,
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
+        onTap: _checkingAppUpdate ? null : _handleAppUpdateTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: hasUpdate
+                ? AppColors.accent.withAlpha(
+                    theme.brightness == Brightness.dark ? 26 : 18,
+                  )
+                : theme.colorScheme.surfaceContainerHighest.withAlpha(90),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: hasUpdate
+                  ? AppColors.accent.withAlpha(90)
+                  : theme.colorScheme.outline.withAlpha(120),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_checkingAppUpdate) ...[
+                SizedBox(
+                  width: 10,
+                  height: 10,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 1.5,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                versionLabel,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: hasUpdate
+                      ? AppColors.accent
+                      : theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

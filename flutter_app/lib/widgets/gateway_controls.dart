@@ -10,9 +10,12 @@ import '../models/openclaw_install_options.dart';
 import '../models/openclaw_version_policy.dart';
 import '../providers/gateway_provider.dart';
 import '../screens/logs_screen.dart';
+import '../screens/message_platforms_screen.dart';
+import '../screens/providers_screen.dart';
 import '../screens/web_dashboard_screen.dart';
 import '../services/dashboard_url_resolver.dart';
 import '../services/bundled_runtime_service.dart';
+import '../services/gateway_preflight_service.dart';
 import '../services/install_status_message_formatter.dart';
 import '../services/openclaw_version_service.dart';
 import '../services/preferences_service.dart';
@@ -45,6 +48,12 @@ class _GatewayControlsState extends State<GatewayControls> {
   bool _updating = false;
   double? _installProgress;
   String _installStatusMessage = '';
+
+  /// 本包是否带离线运行环境。initState 里探测一次，供 build 同步读取。
+  bool _hasBundledRuntime = false;
+
+  /// 启动前置校验进行中，避免重复点「启动网关」并发跑校验。
+  bool _preflightChecking = false;
   String? _installStatusDetail;
 
   @override
@@ -53,7 +62,16 @@ class _GatewayControlsState extends State<GatewayControls> {
     PreferencesService.showPrereleaseVersionsChanges.addListener(
       _handlePrereleaseVisibilityChanged,
     );
+    _probeBundledRuntime();
     _initializeVersionCard();
+  }
+
+  Future<void> _probeBundledRuntime() async {
+    final available = await BundledRuntimeService.hasBundledRuntime();
+    if (!mounted) return;
+    if (available != _hasBundledRuntime) {
+      setState(() => _hasBundledRuntime = available);
+    }
   }
 
   @override
@@ -172,6 +190,107 @@ class _GatewayControlsState extends State<GatewayControls> {
         setState(() => _loadingReleaseOptions = false);
       }
     }
+  }
+
+  /// 打开配置页，返回后刷新状态（模型可能已被改过）。
+  Future<void> _openScreen(Widget screen) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (!mounted) return;
+    await context.read<GatewayProvider>().syncState();
+  }
+
+  /// 启动网关前先校验模型与 QQ 机器人配置，不通过就拦下来。
+  ///
+  /// 不做校验的后果很隐蔽：网关照样能起、`/health` 照样 live，但模型调用
+  /// 全 401、QQ 消息全收不到。用户只会看到「运行中」却什么都不工作。
+  Future<void> _startWithPreflight(GatewayProvider provider) async {
+    if (_preflightChecking) return;
+    setState(() => _preflightChecking = true);
+
+    final l10n = context.l10n;
+    PreflightResult result;
+    try {
+      result = await GatewayPreflightService.check();
+    } finally {
+      if (mounted) {
+        setState(() => _preflightChecking = false);
+      }
+    }
+
+    if (!mounted) return;
+    if (result.passed) {
+      await provider.start();
+      return;
+    }
+
+    await _showPreflightDialog(result, l10n);
+  }
+
+  Future<void> _showPreflightDialog(
+    PreflightResult result,
+    AppLocalizations l10n,
+  ) async {
+    final theme = Theme.of(context);
+    final needsModel = result.hasModelIssue;
+    final needsQqbot = result.hasQqbotIssue;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.t('gatewayPreflightTitle')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.t('gatewayPreflightBody')),
+            const SizedBox(height: 12),
+            ...result.issues.map(
+              (issue) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, right: 8),
+                      child: Icon(
+                        Icons.circle,
+                        size: 6,
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                    Expanded(child: Text(issue.message)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.t('gatewayPreflightCancel')),
+          ),
+          if (needsModel)
+            OutlinedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _openScreen(const ProvidersScreen());
+              },
+              child: Text(l10n.t('gatewayPreflightGoModel')),
+            ),
+          if (needsQqbot)
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                _openScreen(const MessagePlatformsScreen());
+              },
+              child: Text(l10n.t('gatewayPreflightGoQqbot')),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _installSelectedRelease(GatewayProvider provider) async {
@@ -495,7 +614,7 @@ class _GatewayControlsState extends State<GatewayControls> {
                   children: [
                     if (state.isStopped || state.status == GatewayStatus.error)
                       FilledButton.icon(
-                        onPressed: () => provider.start(),
+                        onPressed: () => _startWithPreflight(provider),
                         icon: const Icon(Icons.play_arrow),
                         label: Text(l10n.t('gatewayStart')),
                       ),
@@ -995,7 +1114,7 @@ class _GatewayControlsState extends State<GatewayControls> {
   }
 
   bool _isBundledRelease(OpenClawReleaseInfo? release) {
-    if (!BundledRuntimeService.hasBundledRuntime) return false;
+    if (!_hasBundledRuntime) return false;
     return release?.version == OpenClawReleasePolicy.stableVersion;
   }
 

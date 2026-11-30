@@ -1,6 +1,6 @@
 class AppConstants {
   static const String appName = 'OpenClaw';
-  static const String version = '4.0.1';
+  static const String version = '4.0.2';
   static const String packageName = 'com.junwan666.openclawzh';
 
   /// Matches ANSI escape sequences (e.g. color codes in terminal output).
@@ -9,11 +9,16 @@ class AppConstants {
   static const String authorName = 'JunWan';
   static const String authorEmail = 'susuya0712@gmail.com';
   static const String githubUrl =
-      'https://github.com/JunWan666/openclaw-termux-zh';
+      'https://github.com/xushankun/openclaw-termux-zh';
   static const String license = 'MIT';
 
+  /// 检查 App 自身更新的数据源。
+  ///
+  /// 必须指向本 fork 的 Release：上游 `JunWan666/openclaw-termux-zh` 的版本
+  /// 号与本仓库不同步，且上游包用的是官方 release 签名，与本 fork 的签名
+  /// 冲突，下载下来也装不上。
   static const String githubApiLatestRelease =
-      'https://api.github.com/repos/JunWan666/openclaw-termux-zh/releases/latest';
+      'https://api.github.com/repos/xushankun/openclaw-termux-zh/releases/latest';
 
   // NextGenX
   static const String orgName = 'NextGenX';

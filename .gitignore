@@ -12,7 +12,10 @@ coverage/
 
 
 # 轻量包不内置运行时；如需构建离线包，用 git add -f 强制加入
-flutter_app/assets/runtime/
+# 注意：忽略内容但保留目录本身 —— pubspec 里声明了 `assets/runtime/`，
+# 目录不存在会让 `flutter build` 直接失败（CI 就是这种情况）。
+flutter_app/assets/runtime/*
+!flutter_app/assets/runtime/.gitkeep
 flutter_app/assets/bootstrap/
 
 # Android signing

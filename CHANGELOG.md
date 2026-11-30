@@ -1,5 +1,42 @@
 # Changelog
 
+## v4.0.2 - 内置离线运行时 + 启动前置校验
+
+### 内置离线运行时
+
+- **重新把运行环境打进 APK**：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11 (a257c0f)`，首次初始化无需联网。
+- APK 从 33.6 MB 增至约 400 MB；运行时归档压缩后 352 MB，解压后约 1.2 GB。
+- 归档在设备上就地提取，**与已安装运行的版本完全一致**，不含 Docker 交叉构建的版本漂移。
+- 打包阶段严格排除 `/root/.openclaw`、`/root/.ssh`、`/root/.cache`、`/root/.npm` 与 apt 索引/缓存，**归档内不含任何密钥或用户数据**（已用 `tar -tf | grep -c` 校验为 0）。
+- 精简项：`var/lib/apt/lists`（291 MB）、`var/cache/apt`（115 MB）、`usr/share/doc|man`、`usr/local/include`，合计约 470 MB，均可在需要时重建。
+
+### 运行时探测改为自适应
+
+`BundledRuntimeService.hasBundledRuntime` 从 `const bool` 改为探测 `assets/runtime/runtime-manifest.json` 是否真的存在：
+
+- 有归档 → 走内置安装
+- 无归档（如 CI 构建的轻量包）→ 自动回退在线安装
+
+这样「改开关」与「放文件」不再需要严格同步，任何一边缺失都不会在启动时抛 asset 异常。
+
+`pubspec.yaml` 声明了 `assets/runtime/`，因此该目录必须存在；用 `.gitkeep` 占位，归档本身被 `.gitignore` 排除（GitHub 单文件上限 100 MB）。
+
+### 启动网关前置校验（硬拦截）
+
+新增 `GatewayPreflightService`，点「启动网关」时先校验，不通过直接拦下并列明原因：
+
+- **模型**：`agents.defaults.model.primary` 非空；provider 存在；`apiKey` 非空且不是 `REPLACE_WITH_*` 占位串。
+- **QQ 机器人**：`channels.qqbot` 存在、`enabled`、`appId` 与 `clientSecret` 非空且非占位串；插件目录真实存在。
+
+不做校验的后果很隐蔽：网关能起、`/health` 返回 live，但模型调用全 401、QQ 消息全收不到，用户只看到「运行中」却什么都不工作。弹窗提供「去配置模型」「去配置 QQ 机器人」直达入口。
+
+### App 更新检查
+
+- **数据源改指本 fork**：`xushankun/openclaw-termux-zh`。原先指向上游，版本号不同步且签名冲突，下载了也装不上。
+- **顶部版本号可点击**直接检查更新（此前是纯展示标签，旁边另有按钮，用户习惯性点版本号却没反应）。
+- **无新版本时改为弹窗**（标题「暂无新版本」+ 当前版本 + 关闭按钮），替代原先会自动消失的 SnackBar。
+- 点击时强制重新请求 Release，不再命中「有更新」的旧缓存导致看起来毫无反应。
+
 ## v4.0.1 - 安装与网关稳定性修复
 
 ### 修复

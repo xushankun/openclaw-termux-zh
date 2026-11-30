@@ -10,12 +10,41 @@ class BundledRuntimeService {
   BundledRuntimeService({AssetBundle? assetBundle})
       : _assetBundle = assetBundle ?? rootBundle;
 
-  /// 轻量包不内置运行环境。若将来要发布离线包，需在 pubspec 重新声明
-  /// `assets/runtime/` 并把此开关改回 true。
-  static const bool hasBundledRuntime = false;
-
   static const manifestAsset = 'assets/runtime/runtime-manifest.json';
   static const runtimeAssetDirectory = 'assets/runtime';
+
+  /// 内置运行环境的探测结果缓存。
+  ///
+  /// 不再用 `const bool` 硬编码开关：那要求「改开关」和「放文件」必须严格
+  /// 同步，任何一边漏了都会在启动时抛 `assets/runtime/runtime-manifest.json`
+  /// 读取失败。改成探测 asset 是否真的在包里，缺了就自动回退到在线安装，
+  /// 两条路径永远自洽。
+  static bool? _hasBundledRuntimeCache;
+
+  /// 当前 APK 是否真的带了离线运行环境。
+  ///
+  /// 以 `assets/runtime/runtime-manifest.json` 能否加载为准，而不是看配置。
+  static Future<bool> hasBundledRuntime({AssetBundle? assetBundle}) async {
+    final cached = _hasBundledRuntimeCache;
+    if (cached != null) return cached;
+
+    final bundle = assetBundle ?? rootBundle;
+    var available = false;
+    try {
+      final raw = await bundle.loadString(manifestAsset);
+      available = raw.trim().isNotEmpty;
+    } catch (_) {
+      // 轻量包里没有这个 asset，属于正常情况。
+      available = false;
+    }
+    _hasBundledRuntimeCache = available;
+    return available;
+  }
+
+  /// 仅供测试重置探测缓存。
+  static void resetBundledRuntimeProbe() {
+    _hasBundledRuntimeCache = null;
+  }
 
   final AssetBundle _assetBundle;
 

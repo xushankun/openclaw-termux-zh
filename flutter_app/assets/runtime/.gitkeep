@@ -1,0 +1,10 @@
+# 这个目录必须存在（哪怕为空）。
+#
+# pubspec.yaml 声明了 `assets/runtime/`，目录缺失会让 `flutter build` 报
+# "asset directory doesn't exist" 直接失败 —— CI 上就是这种情况。
+#
+# 目录内容被 .gitignore 排除：
+#   - 本地构建离线包时，把 openclaw-runtime-<ver>-<arch>.tar.gz 与
+#     runtime-manifest.json 放进来，产物即为「带运行时的完整包」。
+#   - 目录为空时产物是轻量包，BundledRuntimeService 探测不到 manifest
+#     会自动回退到在线下载安装。

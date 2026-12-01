@@ -224,7 +224,12 @@ jobs:
         run: |
           APK=$(find artifacts -maxdepth 1 -name '*.apk' | head -1)
           # 该 APK 只有 v2 签名块，keytool -printcert -jarfile 读不到，用 apksigner。
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found under $SDK_ROOT/build-tools"
+            exit 1
+          fi
           ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
             | grep -m1 'SHA-256 digest' | sed 's/.*digest: *//' | tr -d ': \r' | tr 'A-Z' 'a-z')
           EXPECTED=$(echo "$EXPECTED_CERT_SHA256" | tr -d ': \r' | tr 'A-Z' 'a-z')

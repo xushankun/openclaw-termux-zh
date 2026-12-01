@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,7 +8,7 @@ import 'package:provider/provider.dart';
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/gateway_provider.dart';
-import '../services/native_bridge.dart';
+import '../services/conversation_transcript_service.dart';
 import '../services/screenshot_service.dart';
 
 enum _LogSource { gateway, conversation }
@@ -22,11 +21,6 @@ class LogsScreen extends StatefulWidget {
 }
 
 class _LogsScreenState extends State<LogsScreen> {
-  static const _conversationSessionsRelativePath =
-      'root/.openclaw/agents/main/sessions';
-  static const _conversationSessionsDisplayPath =
-      '/root/.openclaw/agents/main/sessions';
-
   final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   final _screenshotKey = GlobalKey();
@@ -39,7 +33,7 @@ class _LogsScreenState extends State<LogsScreen> {
   String _filter = '';
   String _lastAutoScrollSignature = '';
   _LogSource _source = _LogSource.gateway;
-  String? _conversationLogFile;
+  String? _conversationDataSource;
   String? _conversationLogError;
   List<String> _conversationLogs = const [];
   List<_ConversationRecord> _conversationRecords = const [];
@@ -68,50 +62,13 @@ class _LogsScreenState extends State<LogsScreen> {
     });
   }
 
-  Future<File?> _findLatestConversationLogFile() async {
-    final filesDir = await NativeBridge.getFilesDir();
-    final sessionsDir =
-        Directory('$filesDir/rootfs/ubuntu/$_conversationSessionsRelativePath');
-    if (!await sessionsDir.exists()) {
-      return null;
-    }
-
-    final jsonlFiles = <File>[];
-    await for (final entry in sessionsDir.list(followLinks: false)) {
-      if (entry is File && entry.path.toLowerCase().endsWith('.jsonl')) {
-        jsonlFiles.add(entry);
-      }
-    }
-
-    if (jsonlFiles.isEmpty) {
-      return null;
-    }
-
-    final stampedFiles = <({File file, DateTime modifiedAt})>[];
-    for (final file in jsonlFiles) {
-      try {
-        stampedFiles.add((file: file, modifiedAt: await file.lastModified()));
-      } catch (_) {
-        // Ignore files that disappear between listing and stat.
-      }
-    }
-
-    if (stampedFiles.isEmpty) {
-      return null;
-    }
-
-    stampedFiles.sort((left, right) {
-      final modifiedCompare = right.modifiedAt.compareTo(left.modifiedAt);
-      if (modifiedCompare != 0) {
-        return modifiedCompare;
-      }
-      return right.file.path.compareTo(left.file.path);
-    });
-    return stampedFiles.first.file;
-  }
-
-  String _displayConversationLogPath(File file) {
-    return '$_conversationSessionsDisplayPath/${file.uri.pathSegments.last}';
+  /// 从 agent 的 SQLite 里取最近一次会话。
+  ///
+  /// 2026.x 起 OpenClaw 不再写 `sessions/*.jsonl`，改为存进
+  /// `agents/<agent>/agent/openclaw-agent.sqlite` 的 transcript_events 表，
+  /// 所以数据源必须查库，不能再扫文件。
+  Future<ConversationTranscript> _readConversationTranscript() {
+    return ConversationTranscriptService.readLatest();
   }
 
   Future<void> _loadConversationLogs({bool silent = false}) async {
@@ -129,19 +86,13 @@ class _LogsScreenState extends State<LogsScreen> {
     }
 
     try {
-      final latestFile = await _findLatestConversationLogFile();
-      final rawLogs = latestFile == null
-          ? const <String>[]
-          : const LineSplitter()
-              .convert(await latestFile.readAsString())
-              .where((line) => line.trim().isNotEmpty)
-              .toList(growable: false);
-      final filePath =
-          latestFile == null ? null : _displayConversationLogPath(latestFile);
+      final transcript = await _readConversationTranscript();
+      final rawLogs = transcript.events;
+      final described = transcript.describeSource();
 
       if (!mounted) return;
       setState(() {
-        _conversationLogFile = filePath;
+        _conversationDataSource = described.isEmpty ? null : described;
         _conversationLogs = rawLogs;
         _conversationRecords =
             rawLogs.map(_ConversationRecord.parse).toList(growable: false);
@@ -401,13 +352,15 @@ class _LogsScreenState extends State<LogsScreen> {
             ),
           ),
           if (_source == _LogSource.conversation &&
-              _conversationLogFile != null)
+              _conversationDataSource != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  l10n.t('logsSessionFileHint', {'path': _conversationLogFile}),
+                  l10n.t('logsSessionFileHint', {
+                    'path': _conversationDataSource,
+                  }),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontFamily: 'DejaVuSansMono',
@@ -542,7 +495,7 @@ class _LogsScreenState extends State<LogsScreen> {
               ),
               child: Text(
                 isZh
-                    ? '鑷姩鍒锋柊澶辫触锛?{_conversationLogError ?? ' '}'
+                    ? "自动刷新失败：${_conversationLogError ?? ''}"
                     : 'Auto refresh failed: $_conversationLogError',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onErrorContainer,

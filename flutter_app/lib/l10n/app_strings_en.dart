@@ -353,9 +353,9 @@ const Map<String, String> appStringsEn = {
   'logsEmpty': 'No logs yet. Start the gateway.',
   'logsConversationLoading': 'Loading the latest conversation log...',
   'logsConversationEmpty':
-      'No conversation logs found in /root/.openclaw/session.',
+      'No conversation yet. Send a message on QQ or another channel first.',
   'logsConversationLoadFailed': 'Failed to load conversation logs: {error}',
-  'logsSessionFileHint': 'Latest session file: {path}',
+  'logsSessionFileHint': 'Session source: {path}',
   'logsNoMatch': 'No matching logs.',
   'logsCopied': 'Logs copied to clipboard',
   'logsClearConfirmTitle': 'Clear all logs?',

@@ -38,7 +38,8 @@ def hasKeystore = keystoreProperties.containsKey('storeFile') &&
 // in android/gradle.properties and rebuild: the app installs as
 // com.junwan666.openclawzh.v4 with its own launcher label and private data, so
 // it coexists with the release build instead of replacing it. Empty by
-// default, which keeps normal release builds byte-for-byte unchanged.
+// default, which is the only shipped form since v4.1.0: v4 takes over the
+// official package name and inherits the v3 data directory slot.
 def appIdSuffix = project.findProperty("appIdSuffix") ?: ""
 def appLabel = appIdSuffix ? "OpenClaw ${appIdSuffix.replaceFirst('\\.', '')}" : "OpenClaw"
 

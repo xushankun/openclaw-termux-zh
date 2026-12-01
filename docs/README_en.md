@@ -11,9 +11,13 @@
 
 ## Current Version
 
-- Version: `v4.0.4` (build 87; ARM64 APK versionCode 2087)
+- Version: `v4.1.1` (build 89; ARM64 APK versionCode 2089)
 - Change log: [CHANGELOG.md](../CHANGELOG.md)
 - Releases page: <https://github.com/JunWan666/openclaw-termux-zh/releases>
+
+> **v4.1.1 supersedes v3.** The application ID is back to `com.junwan666.openclawzh`, sharing the same data slot as v3. The label is `OpenClaw` and the Gateway port is back to `18789`. There is no side-by-side build any more.
+>
+> The bundled runtime is Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`, so the first-time setup works offline. The default config (`assets/defaults/openclaw-default.json`) ships the provider list, primary model, and QQ Bot credentials.
 
 ## What's New In v4.0.1
 
@@ -31,11 +35,13 @@ See [runtime dependencies](../docs/runtime-dependencies.zh.md) for the full runt
 
 | File | Target Device | Size | Download |
 |---|---|---:|---|
-| `OpenClaw-v4.0.1-arm64-v8a-side.apk` | Android 10+ ARM64 devices | 33.6 MB (measured) | See Releases |
+| `OpenClaw-v4.1.1-arm64-v8a.apk` | Android 10+ ARM64 devices | ~380 MB | See Releases |
 
-> Starting with v4.0.1 only the **side-by-side build** is published (application ID `com.junwan666.openclawzh.v4`). It installs alongside an existing `com.junwan666.openclawzh` (e.g. v3.0.1) without replacing it or touching its data and gateway.
+> Starting with v4.1.1 only the **official build** is published (application ID `com.junwan666.openclawzh`). It takes over the v3 data slot, so it **cannot coexist with v3**.
 >
-> The same-ID "official" APK is no longer produced: it would overwrite older versions, and fork builds without release signing secrets fall back to debug signing, which conflicts with the original release signature and cannot be installed anyway.
+> **Signing**: fork builds have no release signing secrets and fall back to debug signing. If an official-signed v3 is installed, it cannot be upgraded in place — uninstall v3 first (which clears app data, so export a backup from v3 beforehand), then install v4.1.1.
+>
+> For side-by-side debugging, uncomment `appIdSuffix=.v4` in `flutter_app/android/gradle.properties` and build locally; CI asserts the switch stays empty.
 
 ## Quick Start
 

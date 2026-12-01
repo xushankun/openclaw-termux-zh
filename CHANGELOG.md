@@ -1,5 +1,68 @@
 # Changelog
 
+## v4.1.1 - v4 正式接替 v3
+
+**包名回到 `com.junwan666.openclawzh`，与 v3 共用同一数据槽位，不再并存发布。**
+
+### 包名从共存包改回正式包
+
+v4.0.x 一直以 `com.junwan666.openclawzh.v4` 发布（标签 "OpenClaw v4"，端口 19089），
+目的是让用户并排试用。v4 稳定后继续并存只会带来两个图标、两套数据、两个端口的困扰。
+
+| 项目 | v4.0.x | v4.1.x |
+| --- | --- | --- |
+| applicationId | `...openclawzh.v4` | `...openclawzh` |
+| 桌面标签 | OpenClaw v4 | OpenClaw |
+| 网关端口 | 19089 | 18789 |
+
+`appIdSuffix` 开关保留但默认注释。CI 改为断言该开关必须为空，避免误发共存包。
+
+### 内置默认配置
+
+首次启动读取包内 `assets/defaults/openclaw-default.json` 合并进 `openclaw.json`：
+5 个 provider、主模型 `custom-openai-2/mimo-v2.6-pro`（含两个 failover）、节点命令白名单、
+QQ 机器人凭据。
+
+仓库只提交 `openclaw-default.example.json`（密钥为 `REPLACE_WITH_*`）；真实密钥文件在
+`.gitignore` 里，仅本地构建时打入。`DefaultConfigService.hasPlaceholders()` 据此决定
+整段覆盖还是只合并结构性字段。
+
+qqbot 凭据放独立的 `bootstrap.qqbot` 段而非 `channels.qqbot`：首次安装时插件还没装，
+直接写 `channels.qqbot` 会让网关以 `unknown channel id: qqbot` 拒绝配置（exit 78）。
+改为「初始化只登记 plugins.entries → 装好插件后表单自动预填 → 保存才写 channels」。
+
+### 修复初始化卡 94%
+
+首次安装跑到「正在配置本地服务… 94%」必定失败：
+
+```
+Setup failed: Bad state: Gateway health check failed after restart:
+SocketException: Connection refused ..., port 18789
+```
+
+真因在更深处：`[gateway] startup phase: cli.bootstrap.gateway-lock` 阶段抛
+`cannot verify Gateway ownership ... holder 10973 at unknown host`。
+
+机理：`_verifyGatewayHealth()` 第 1 次 `startGateway()` 被健康检查超时打断后，进程停了
+但 `tmp/openclaw-0/*.lock` 与 `state_leases` 租约残留；第 2 次启动时 PRoot 的 `/proc`
+隔离让新进程无法自证锁归属，于是「网关已停」也被判定为被别的 host 占用。
+
+v4.0.4 修过同类锁问题但只覆盖了装插件那条路径。现在 `_verifyGatewayHealth()` 每轮启动
+前都先 `stopGateway()` + `clearGatewayLocks()`，成功后再清一次，避免把僵尸锁留给用户
+第一次手动启动网关。
+
+### 健康检查超时 3 分钟 → 5 分钟
+
+真机实测（黑鲨 PRS-A0 / Android 12）首次冷启动：`process.bootstrap` 到可用约 154 秒，
+其中 `gateway.server-start-import` 单项 18.5 秒，79 个插件走 ESM 解析还要十几秒。
+原来 3 分钟只剩 26 秒余量，机器稍忙即判超时；而 `forceBundledRuntime: true` 让每次
+重试都重新解压 1.1GB rootfs，超时代价极高。
+
+### 真机验收
+
+初始化 100%、端口 18789、`/health` 返回 `{"ok":true,"status":"live"}`、
+模型 `mimo-v2.6-pro`、QQ 机器人 `WebSocket connected` → `gateway READY`（bot `PlanB-Bot`）。
+
 ## v4.0.4 - 修好 qqbot 插件安装
 
 本版只有一个目的：让 QQ 机器人插件真的能装上。

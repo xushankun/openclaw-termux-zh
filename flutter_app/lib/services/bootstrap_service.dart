@@ -217,12 +217,41 @@ class BootstrapService {
     await ProviderConfigService.ensureGatewayDefaults();
     Object? firstError;
     for (var attempt = 1; attempt <= 2; attempt++) {
+      // 每次启动前先清干净上一次留下的网关锁。
+      //
+      // 真机实测：第 1 次 `startGateway()` 被健康检查超时打断后，进程虽然
+      // 被停掉，但 `/root/.openclaw/tmp/openclaw-0/state.<id>.lock` 和 state
+      // 库里的 `state_leases` 租约还在。第 2 次启动就会在
+      // `cli.bootstrap.gateway-lock` 阶段直接抛：
+      //
+      //   cannot verify Gateway ownership from this process at
+      //   /root/.openclaw/tmp/openclaw-0/state.<id>.lock.
+      //   holder 10973 at unknown host, last renewed 109 s ago.
+      //
+      // 根因是 PRoot 的 `/proc` 隔离：新进程无法证明「这个锁是我持有的」，
+      // 于是明明网关已停也判定为被别的 host 占用。初始化因此卡在 94% 失败，
+      // 报 `Gateway health check failed after restart: Connection refused`。
+      //
+      // 清锁是安全的：此刻网关确实处于停止状态，清掉的只是僵尸租约。
+      try {
+        await NativeBridge.stopGateway();
+      } catch (_) {}
+      try {
+        await OpenClawConfigRepairService.clearGatewayLocks();
+      } catch (_) {}
       await NativeBridge.startGateway();
       final error = await _waitForGatewayHealth(
         // A first launch from a freshly deployed bundled runtime can spend
         // well over a minute warming Node/OpenClaw under PRoot on real ARM64
         // devices. Keep the process alive long enough to become responsive.
-        timeout: const Duration(minutes: 3),
+        //
+        // 真机实测（黑鲨 PRS-A0 / Android 12，首次冷启动）：网关从
+        // `process.bootstrap` 到 `/health` 可用约 154 秒，其中
+        // `gateway.server-start-import` 单项就 18 秒，79 个插件走一遍
+        // ESM 解析还要再花十几秒。原来给的 3 分钟只剩 26 秒余量，
+        // 机器稍忙就会判超时——而超时的代价极高：`forceBundledRuntime`
+        // 会触发重新解压 1.1GB rootfs。加到 5 分钟，失败重试才有意义。
+        timeout: const Duration(minutes: 5),
       );
       if (error == null) {
         // 健康检查只用于确认运行时真的能跑起来，验完必须把网关停掉。
@@ -234,6 +263,10 @@ class BootstrapService {
         // 停掉之后，用户点「启动网关」才会走到前置校验并按需引导配置。
         try {
           await NativeBridge.stopGateway();
+        } catch (_) {}
+        // 停完再清一次，避免把僵尸锁留给用户第一次手动启动网关。
+        try {
+          await OpenClawConfigRepairService.clearGatewayLocks();
         } catch (_) {}
         return;
       }

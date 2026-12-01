@@ -114,16 +114,19 @@ jobs:
         run: flutter analyze --no-fatal-infos
         continue-on-error: true
 
-      # 只产出一个包：共存包（applicationId 追加 `.v4`）。
+      # 只产出一个包：正式包（包名 com.junwan666.openclawzh）。
       #
-      # 为什么不再打「正式包」（com.junwan666.openclawzh）：
-      # 1. 正式包会覆盖用户的 v3.0.1，属于破坏性行为；
-      # 2. fork 未配置 release 签名 secrets 时走 debug 签名，与官方 release
-      #    签名冲突，打出来也装不上（除非先卸载原版），等于白构建；
-      # 3. 共存包数据隔离，可与 v3 / 任意旧版同机安装，是唯一能安全分发的形态。
+      # v4.1.0 起 v4 取代 v3 成为主版本，因此改回「正式包名」：
+      # 1. 与 v3 共用同一个 data 目录槽位（/data/data/com.junwan666.openclawzh），
+      #    v4 装上后配置、模型、qqbot、会话数据都从 v3 处继承，不再并存；
+      # 2. 网关端口随包名回到 18789（共存包才用 19089）；
+      # 3. 之前担心「覆盖 v3 属破坏性行为」，现在的需求就是接管，不再是问题。
       #
-      # 构建前必须确认后缀真的生效，否则会静默产出「看起来是共存包、实际
-      # 包名仍是正式包名」的产物，安装时就变成覆盖 v3。
+      # 遗留限制：本 fork 未配置 release 签名 secrets 时走 debug 签名，与官方
+      # release 签名不同。设备上还装着官方 v3 的话装不上，需先卸载再装。
+      #
+      # 构建前仍要确认没有残留的 appIdSuffix，否则会静默产出共存包，
+      # 用户装完发现数据不在原槽位。
       #
       # 关于「带不带运行时」：
       # `assets/runtime/` 里的归档（约 352 MB）被 .gitignore 排除，CI 拿不到，
@@ -143,22 +146,21 @@ jobs:
             echo "> 归档被 .gitignore 排除，CI 无法获取。" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Build ARM64 APK (side-by-side)
+      - name: Build ARM64 APK
         working-directory: flutter_app
         run: |
-          sed -i 's/^# *appIdSuffix=/appIdSuffix=/' android/gradle.properties
-          grep -q '^appIdSuffix=\.v4$' android/gradle.properties || {
-            echo "ERROR: appIdSuffix=.v4 was not enabled"; exit 1;
-          }
+          if grep -qE '^appIdSuffix=.' android/gradle.properties; then
+            echo "ERROR: appIdSuffix is still enabled, this would build a side-by-side package"
+            grep -n 'appIdSuffix' android/gradle.properties
+            exit 1
+          fi
           flutter build apk --release --split-per-abi --target-platform android-arm64
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
           mkdir -p ../artifacts
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-             "../artifacts/OpenClaw-v${VERSION}-arm64-v8a-side.apk"
-          # 还原开关，保持工作区状态与仓库一致
-          sed -i 's/^appIdSuffix=\.v4$/# appIdSuffix=.v4/' android/gradle.properties
+             "../artifacts/OpenClaw-v${VERSION}-arm64-v8a.apk"
 
-      # 产物只有共存包，若这里数出不止一个 APK，说明构建逻辑被改坏了。
+      # 产物只有正式包，若这里数出不止一个 APK，说明构建逻辑被改坏了。
       - name: Summarize artifacts
         id: apks
         run: |
@@ -211,9 +213,11 @@ jobs:
               ``,
               `| Architecture | Package | Download |`,
               `|---|---|---|`,
-              `| ARM64 | \`com.junwan666.openclawzh.v4\` | [OpenClaw-v${version}-arm64-v8a-side.apk](${runUrl}#artifacts) |`,
+              `| ARM64 | \`com.junwan666.openclawzh\` | [OpenClaw-v${version}-arm64-v8a.apk](${runUrl}#artifacts) |`,
               ``,
-              `> 这是共存包，可与 v3 / 旧版本同机安装，不会覆盖。`,
+              `> 这是正式包，与 v3 共用数据槽位，装上后接管原有配置。`,
+              ``,
+              `> 若设备上仍装着官方 v3，因签名不同需先卸载再安装。`,
               ``,
               `> Download from [**Actions Artifacts**](${runUrl}#artifacts)`,
               ``,

@@ -142,14 +142,16 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.0.4`（**内置离线运行时**；`versionCode 2087`）
-- 上一个正式版本：`v4.0.1`（轻量包，运行时联网下载）
-- 发布说明：[release/v4.0.4/Release.zh.md](release/v4.0.4/Release.zh.md)
+- 当前版本：`v4.1.1`（**内置离线运行时 + 内置默认配置**；`versionCode 2089`）
+- 上一个正式版本：`v4.0.4`（共存包，包名带 `.v4` 后缀）
+- 发布说明：[release/v4.1.1/Release.zh.md](release/v4.1.1/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
 
-> v4.0.2 起重新把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 400 MB。
+> **v4.1.1 起 v4 正式接替 v3**：包名回到 `com.junwan666.openclawzh`，与 v3 共用同一数据槽位，装完直接接管原有目录，不再并存发布。桌面标签 `OpenClaw`、网关端口回 `18789`。
 >
-> 运行时归档本身**不含任何用户配置与密钥**（`/root/.openclaw`、`/root/.ssh` 在打包阶段被排除）。模型与 QQ 机器人凭据由首次启动后自行填写。
+> v4.0.2 起把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 380 MB。
+>
+> 运行时归档本身**不含任何用户配置与密钥**（`/root/.openclaw`、`/root/.ssh` 在打包阶段被排除）。模型与 QQ 机器人凭据来自包内 `assets/defaults/openclaw-default.json`（仅本地构建带真实值；仓库里的 `.example` 是占位串）。
 
 ## v3.0.1 历史亮点
 
@@ -164,11 +166,13 @@
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v4.0.4-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 约 400 MB | 见 Releases 页面 |
+| `OpenClaw-v4.1.1-arm64-v8a.apk` | Android 10+ ARM64 手机和平板 | 约 380 MB | 见 Releases 页面 |
 
-> v4.0.1 起**只发布共存包**（包名 `com.junwan666.openclawzh.v4`）。安装后与已有的 `com.junwan666.openclawzh`（v3.0.1 等）并存，不会覆盖、不会影响它的数据与网关。
+> v4.1.1 起**只发布正式包**（包名 `com.junwan666.openclawzh`）。它会接管 v3 的数据槽位，因此**无法与 v3 并存**。
 >
-> 不再发布同包名的正式包：它会覆盖旧版，且本仓库 fork 构建未配置 release 签名，debug 签名与原版冲突，打出来也装不上。选择建议见 [Release.zh.md](release/v4.0.1/Release.zh.md)。
+> **签名限制**：本仓库 fork 构建未配置 release 签名，APK 用 debug 签名。若设备上装着官方签名的 v3，因签名不同无法覆盖安装，需先卸载 v3（会清掉应用数据，务必先在 v3 里用备份中心导出），再装 v4.1.1。
+>
+> 需要与旧版并排调试时，可手动打开 `flutter_app/android/gradle.properties` 里的 `appIdSuffix=.v4` 自行构建共存包；CI 默认断言该开关为空。
 
 ## 快速开始
 
@@ -259,6 +263,6 @@ cd flutter_app
 flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
 
-`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.0.4+87` → `versionCode 2087`）。
-不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 86`，与 Release 包差 2000，
+`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.1.1+89` → `versionCode 2089`）。
+不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 89`，与 Release 包差 2000，
 安装时会被判定为降级而拒绝覆盖。

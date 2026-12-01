@@ -1,6 +1,6 @@
 # OpenClaw v4.0.3 发布说明
 
-版本信息：`versionName 4.0.3`，构建号 `86`，ARM64 APK 实际 `versionCode 86`。
+版本信息：`versionName 4.0.3`，构建号 `86`，ARM64 APK 实际 `versionCode 2086`（`--split-per-abi` 会为 arm64-v8a 加 2000 偏移）。
 
 v4.0.2 真机实测后补的两处修复，功能与 v4.0.2 一致。
 
@@ -64,7 +64,7 @@ Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11 (a257c
 |---|---|
 | 包名 | `com.junwan666.openclawzh.v4` |
 | versionName | `4.0.3` |
-| versionCode | `86` |
+| versionCode | `2086` |
 | 架构 | ARM64（arm64-v8a） |
 | 大小 | 离线包约 400 MB / 轻量包约 34 MB |
 | 最低系统 | Android 10（API 29） |

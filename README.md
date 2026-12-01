@@ -142,7 +142,7 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.0.3`（**内置离线运行时**；`versionCode 86`）
+- 当前版本：`v4.0.3`（**内置离线运行时**；`versionCode 2086`）
 - 上一个正式版本：`v4.0.1`（轻量包，运行时联网下载）
 - 发布说明：[release/v4.0.1/Release.zh.md](release/v4.0.1/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
@@ -249,3 +249,16 @@ flutter build apk --release --split-per-abi --target-platform android-arm64
 ## 许可证
 
 MIT，详见 [LICENSE](LICENSE)。
+
+## 构建说明
+
+本地构建**必须**与 CI 使用相同的参数，否则产物 `versionCode` 会对不上：
+
+```bash
+cd flutter_app
+flutter build apk --release --split-per-abi --target-platform android-arm64
+```
+
+`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.0.3+86` → `versionCode 2086`）。
+不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 86`，与 Release 包差 2000，
+安装时会被判定为降级而拒绝覆盖。

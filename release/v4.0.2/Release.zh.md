@@ -1,6 +1,6 @@
 # OpenClaw v4.0.2 发布说明
 
-版本信息：`versionName 4.0.2`，构建号 `85`，ARM64 APK 实际 `versionCode 85`。
+版本信息：`versionName 4.0.2`，构建号 `85`，ARM64 APK 实际 `versionCode 2085`。
 
 ## 本版定位
 
@@ -94,7 +94,7 @@ v4.0.2 把运行环境重新打进 APK（回到「开箱即用」），并给网
 |---|---|
 | 包名 | `com.junwan666.openclawzh.v4` |
 | versionName | `4.0.2` |
-| versionCode | `85` |
+| versionCode | `2085` |
 | 架构 | ARM64（arm64-v8a） |
 | 大小 | 离线包约 400 MB / 轻量包约 34 MB |
 | 最低系统 | Android 10（API 29） |

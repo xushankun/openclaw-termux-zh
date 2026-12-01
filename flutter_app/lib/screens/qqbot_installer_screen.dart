@@ -53,6 +53,17 @@ class _QqbotInstallerScreenState extends State<QqbotInstallerScreen> {
       // 以 `No safe OpenClaw temp root is available` 退出（code 1），
       // 用户只看到安装失败却不知道原因。
       await OpenClawConfigRepairService.ensureSafeTempRoot();
+
+      // 先停网关并清掉锁残留，否则 `openclaw plugins install` 会直接失败：
+      //   cannot verify Gateway ownership ... holder <pid> at unknown host
+      // PRoot 的 `/proc` 隔离让 CLI 永远无法自证锁归属，而初始化收尾的
+      // 健康检查会留下 `tmp/openclaw-0/*.lock` 与 state 库里的租约。
+      // 不清的话插件根本装不上，用户只会看到一句 exit code 1。
+      try {
+        await NativeBridge.stopGateway();
+      } catch (_) {}
+      await OpenClawConfigRepairService.clearGatewayLocks();
+
       final config = await TerminalService.getProotShellConfig();
       final args = TerminalService.buildProotArgs(
         config,

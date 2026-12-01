@@ -11,7 +11,7 @@
 
 ## Current Version
 
-- Version: `v4.0.1` (build 84; ARM64 APK versionCode 84)
+- Version: `v4.0.3` (build 86; ARM64 APK versionCode 2086)
 - Change log: [CHANGELOG.md](../CHANGELOG.md)
 - Releases page: <https://github.com/JunWan666/openclaw-termux-zh/releases>
 

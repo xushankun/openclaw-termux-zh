@@ -198,10 +198,27 @@ class GatewayService {
         unawaited(_maybeRefreshDashboardUrl(force: true));
       }
     } else if (prefs.autoStartGateway) {
-      _updateState(_state.copyWith(
-        logs: [..._state.logs, _ts('[INFO] Auto-starting gateway...')],
-      ));
-      await start();
+      // 自启开关默认关闭（PreferencesService.autoStartGateway 的 `?? false`）。
+      // 开关打开后仍需确认「确实配置过东西」才启动：全新安装、或用户清空
+      // 配置后，一个没有任何模型与消息通道的网关起来也做不了事，只会白占
+      // 内存和端口。判定口径：存在带非空 apiKey 的模型提供商，或至少配置了
+      // 一个消息渠道。
+      // 先看模型（便宜），没有带非空 apiKey 的提供商再看消息渠道（要读配置）。
+      final configured = await ProviderConfigService.hasUsableModelConfig() ||
+          await MessagePlatformConfigService.hasConfiguredChannel();
+      if (configured) {
+        _updateState(_state.copyWith(
+          logs: [..._state.logs, _ts('[INFO] Auto-starting gateway...')],
+        ));
+        await start();
+      } else {
+        _updateState(_state.copyWith(
+          logs: [
+            ..._state.logs,
+            _ts('[INFO] Auto-start skipped: no model or channel configured'),
+          ],
+        ));
+      }
     }
   }
 

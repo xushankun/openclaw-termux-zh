@@ -460,4 +460,52 @@ void main() {
       expect(writeCounts[metadataPath] ?? 0, 0);
     });
   });
+
+  group('hasUsableModelConfig', () {
+    test('首次初始化的占位 provider（空 apiKey）不算已配置', () async {
+      await ProviderConfigService.ensureInitialAppConfig();
+
+      // 首跑会写入 deepseek 占位项，但 apiKey 为空。
+      final config =
+          jsonDecode(rootfsFiles[configPath]!) as Map<String, dynamic>;
+      final providers =
+          (config['models'] as Map<String, dynamic>)['providers'] as Map;
+      expect(providers, isNotEmpty);
+
+      expect(await ProviderConfigService.hasUsableModelConfig(), isFalse);
+      expect(await ProviderConfigService.hasRequiredGatewayConfig(), isTrue);
+    });
+
+    test('填写了非空 apiKey 才算已配置', () async {
+      rootfsFiles[configPath] = jsonEncode({
+        'models': {
+          'providers': {
+            'deepseek': {'apiKey': 'sk-test', 'baseUrl': 'https://x/v1'},
+          },
+        },
+      });
+
+      expect(await ProviderConfigService.hasUsableModelConfig(), isTrue);
+    });
+
+    test('apiKey 只有空白字符时不算已配置', () async {
+      rootfsFiles[configPath] = jsonEncode({
+        'models': {
+          'providers': {
+            'deepseek': {'apiKey': '   '},
+          },
+        },
+      });
+
+      expect(await ProviderConfigService.hasUsableModelConfig(), isFalse);
+    });
+
+    test('配置文件缺失或损坏时返回 false 而不抛异常', () async {
+      rootfsFiles.remove(configPath);
+      expect(await ProviderConfigService.hasUsableModelConfig(), isFalse);
+
+      rootfsFiles[configPath] = '{not json';
+      expect(await ProviderConfigService.hasUsableModelConfig(), isFalse);
+    });
+  });
 }

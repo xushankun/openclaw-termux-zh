@@ -832,6 +832,27 @@ class ProviderConfigService {
     }
   }
 
+  /// Whether the user has configured something the gateway can actually serve:
+  /// a model provider with a non-empty API key, or at least one messaging
+  /// channel. Used to gate auto-start so a freshly installed app does not
+  /// launch a gateway that has nothing to do.
+  ///
+  /// Note: `ensureInitialAppConfig()` writes a placeholder provider with an
+  /// empty `apiKey`, so simply checking that `models.providers` is non-empty
+  /// would always be true and defeat the purpose.
+  static Future<bool> hasUsableModelConfig() async {
+    final config = await _readConfigMap();
+    final models = _asStringKeyedMap(config['models']);
+    final providers = _asStringKeyedMap(models['providers']);
+    for (final entry in providers.values) {
+      final providerConfig = _asStringKeyedMap(entry);
+      if (_isNonEmptyString(providerConfig['apiKey'])) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   static Future<bool> hasRequiredGatewayConfig() async {
     try {
       final config = await _readConfigMap();

@@ -473,6 +473,29 @@ fs.writeFileSync(p, JSON.stringify(c, null, 2));
   /// 主判定走文件系统：`OpenClawConfigRepairService.isQqbotPluginInstalled()`
   /// 直接看插件目录在不在，PRoot 下也可靠。
   ///
+  /// Whether at least one messaging channel is configured with real
+  /// credentials. Used together with [ProviderConfigService.hasUsableModelConfig]
+  /// to decide whether auto-starting the gateway is worthwhile.
+  static Future<bool> hasConfiguredChannel() async {
+    try {
+      final data = await readConfig();
+      final rawPlatforms = data['platforms'];
+      if (rawPlatforms is! Map) return false;
+      for (final entry in rawPlatforms.entries) {
+        final rawChannel = entry.value;
+        if (rawChannel is! Map || rawChannel.isEmpty) continue;
+        // qqbot 的空值会被 readConfig 归一化成 {'configured': true}，也算已配置。
+        if (rawChannel['configured'] == true) return true;
+        for (final value in rawChannel.values) {
+          if (value is String && value.trim().isNotEmpty) return true;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 这里不再以 `openclaw plugins list` 为主判据：网关运行时该命令必然抛
   /// `GatewayLockNamespaceError`（PRoot `/proc` 隔离，CLI 无法自证持锁），
   /// 于是插件明明装好了界面却一直显示「尚未安装」，用户点「保存」也会被

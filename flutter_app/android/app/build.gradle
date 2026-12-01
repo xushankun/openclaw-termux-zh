@@ -79,10 +79,18 @@ android {
 
     buildTypes {
         debug {
+            // 调试包跟随发布密钥（装了就能和正式版互覆盖），没有就退回本机
+            // debug 签名，仅限开发自用，不涉及发布。
             signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
         }
         release {
-            signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
+            // 发布包绝不回退 debug 签名。原先这里是
+            //   hasKeystore ? signingConfigs.release : signingConfigs.debug
+            // 一旦密钥缺失（或 key.properties 丢了），AGP 会拿本机自动生成的
+            // debug keystore 签名并构建成功——产出的包签名随机，装不上任何
+            // 已有设备，而且构建日志里没有任何异常。下面的 taskGraph 校验
+            // 把这条静默路径彻底封掉。
+            signingConfig hasKeystore ? signingConfigs.release : null
             // Flutter also injects proguard-android-optimize.txt and
             // flutter_proguard_rules.pro; they are spelled out here so the
             // shrink/obfuscate contract stays explicit in this module.
@@ -97,6 +105,21 @@ android {
         jniLibs {
             useLegacyPackaging = true
         }
+    }
+}
+
+// 发布构建必须拿到发布签名密钥，缺失时直接失败，绝不退回 debug 签名。
+// 用 taskGraph.whenReady 而不是在配置阶段抛异常，是因为配置阶段对所有构建
+// 类型都会执行——那样连 `flutter run`（debug）都会被一起拦死。
+// 放在这里只影响真正要跑 release 任务的情况。
+gradle.taskGraph.whenReady { graph ->
+    boolean buildsRelease = graph.allTasks.any { it.name.toLowerCase().contains('release') }
+    if (buildsRelease && !hasKeystore) {
+        throw new GradleException(
+            "发布构建缺少签名密钥。\n" +
+            "  android/key.properties 不存在，或其 storeFile 指向的文件不存在。\n" +
+            "发布密钥只允许来自私有仓库 openclaw-termux-zh-secrets：" +
+            "用 scripts/build-apk.sh 构建会自动校验指纹并写好 key.properties。")
     }
 }
 

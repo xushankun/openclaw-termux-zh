@@ -14,6 +14,7 @@ on:
     paths:
       - 'flutter_app/**'
       - 'release/**'
+      - 'signing/**'
       - 'scripts/fetch-proot-binaries.sh'
       - 'scripts/build-apk.sh'
       - '.github/workflows/flutter-build.yml'
@@ -21,6 +22,8 @@ on:
     branches: [main]
     paths:
       - 'flutter_app/**'
+      - 'release/**'
+      - 'signing/**'
       - 'scripts/fetch-proot-binaries.sh'
       - 'scripts/build-apk.sh'
       - '.github/workflows/flutter-build.yml'
@@ -87,9 +90,9 @@ jobs:
     outputs:
       signed: ${{ steps.signing_state.outputs.signed }}
     env:
-      # 稳定的发布签名证书指纹（SHA-256，小写无冒号）。
-      # 改动签名密钥时必须同步更新，否则下方校验会拦下构建。
-      EXPECTED_CERT_SHA256: 67c1659b350347df3743e770754e68171d2daf2d6b0bc9597953aca1aa19efd3
+      # 稳定的发布签名证书指纹（SHA-256，小写无冒号）统一放在
+      # signing/expected-cert-sha256.txt，本地 scripts/build-apk.sh 读的是同一个
+      # 文件，避免两处各写一份、改一处漏一处导致校验形同虚设。
       # 注意：step 级 `if` 读不到该 step 自身的 env 块，所以这个开关必须在
       # job 级求值。否则签名步骤恒被跳过，Gradle 会回落到 runner 临时生成的
       # debug keystore —— 每次构建签名都不同，APK 之间无法覆盖安装。
@@ -303,7 +306,12 @@ jobs:
           fi
           ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
             | grep -m1 'SHA-256 digest' | sed 's/.*digest: *//' | tr -d ': \r' | tr 'A-Z' 'a-z')
-          EXPECTED=$(echo "$EXPECTED_CERT_SHA256" | tr -d ': \r' | tr 'A-Z' 'a-z')
+          # 与本地 scripts/build-apk.sh 读同一个文件，指纹只有这一处定义。
+          EXPECTED=$(tr -d ' \t\r\n' < signing/expected-cert-sha256.txt | tr 'A-Z' 'a-z')
+          if [ -z "$EXPECTED" ]; then
+            echo "::error::signing/expected-cert-sha256.txt 为空，无法校验签名"
+            exit 1
+          fi
           echo "APK:      $APK"
           echo "actual:   $ACTUAL"
           echo "expected: $EXPECTED"

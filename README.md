@@ -142,10 +142,15 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.1.1`（**内置离线运行时 + 内置默认配置**；`versionCode 2089`）
-- 上一个正式版本：`v4.0.4`（共存包，包名带 `.v4` 后缀）
-- 发布说明：[release/v4.1.1/Release.zh.md](release/v4.1.1/Release.zh.md)
+- 当前版本：`v4.1.2`（修复发布包签名不稳定，覆盖安装可保留全部配置；`versionCode 2090`）
+- 上一个正式版本：`v4.1.1`（内置离线运行时 + 内置默认配置；`versionCode 2089`）
+- 发布说明：[release/v4.1.2/Release.zh.md](release/v4.1.2/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
+
+> **v4.1.2 起发布包签名固定**：此前 CI 每次构建都用 runner 现场生成的临时 debug
+> keystore 签名，导致每个包证书都不同，无法覆盖安装已有版本。现在必须配置
+> `KEYSTORE_BASE64` 等签名密钥，构建后还会校验证书指纹，不一致直接失败。
+> 从本版起可以直接覆盖安装，配置、会话、模型、qqbot 绑定全部保留。
 
 > **v4.1.1 起 v4 正式接替 v3**：包名回到 `com.junwan666.openclawzh`，与 v3 共用同一数据槽位，装完直接接管原有目录，不再并存发布。桌面标签 `OpenClaw`、网关端口回 `18789`。
 >

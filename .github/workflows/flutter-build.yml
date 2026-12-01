@@ -28,6 +28,14 @@ jobs:
     name: Build APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # 稳定的发布签名证书指纹（SHA-256，小写无冒号）。
+      # 改动签名密钥时必须同步更新，否则下方校验会拦下构建。
+      EXPECTED_CERT_SHA256: 67c1659b350347df3743e770754e68171d2daf2d6b0bc9597953aca1aa19efd3
+      # 注意：step 级 `if` 读不到该 step 自身的 env 块，所以这个开关必须在
+      # job 级求值。否则签名步骤恒被跳过，Gradle 会回落到 runner 临时生成的
+      # debug keystore —— 每次构建签名都不同，APK 之间无法覆盖安装。
+      HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
 
     steps:
       - name: Checkout
@@ -67,7 +75,7 @@ jobs:
           restore-keys: pub-${{ runner.os }}-
 
       - name: Setup signing
-        if: env.KEYSTORE_BASE64 != ''
+        if: env.HAS_KEYSTORE == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -82,6 +90,51 @@ jobs:
           storeFile=${{ github.workspace }}/release.jks
           EOF
           sed -i 's/^[[:space:]]*//' flutter_app/android/key.properties
+
+      # 发布构建必须用稳定签名。缺密钥时直接失败，而不是静默产出一个
+      # 签名随机、装不上手机的包。只有纯功能分支的构建降级为告警。
+      - name: Require stable signing for release builds
+        if: env.HAS_KEYSTORE != 'true'
+        run: |
+          MSG="KEYSTORE_BASE64 secret is missing. Without it Gradle falls back to a per-runner debug keystore, so every build gets a different signature and cannot overwrite an existing install."
+          # tag 与 main 都会产出 Release，必须硬失败；其他分支只告警。
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]] || [[ "${GITHUB_REF}" == refs/heads/main ]]; then
+            echo "::error::$MSG"
+            exit 1
+          fi
+          echo "::warning::$MSG"
+
+      # 让 App 内「检查更新」能识别到新版本：远端 versionName 必须严格大于
+      # 本地 AppConstants.version。同时 Android 要求新包 versionCode >= 旧包，
+      # 否则拒绝覆盖安装。tag 与 main 都会产出 Release，都要校验。
+      - name: Check version bump
+        if: |
+          startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+        run: |
+          PUBSPEC_VERSION=$(grep '^version:' flutter_app/pubspec.yaml | awk '{print $2}')
+          CODE=${PUBSPEC_VERSION##*+}
+          NAME=${PUBSPEC_VERSION%%+*}
+          CONST_VERSION=$(grep -oE "static const String version = '[^']+'" \
+            flutter_app/lib/constants.dart | sed "s/.*'\(.*\)'/\1/")
+          echo "pubspec: $PUBSPEC_VERSION (name=$NAME code=$CODE)"
+          echo "constants.dart: $CONST_VERSION"
+          if [ "$NAME" != "$CONST_VERSION" ]; then
+            echo "::error::pubspec version ($NAME) and AppConstants.version ($CONST_VERSION) disagree."
+            echo "The in-app update check compares against AppConstants.version, so they must match."
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VERSION=${GITHUB_REF_NAME#v}
+            echo "tag: $GITHUB_REF_NAME"
+            if [ "$NAME" != "$TAG_VERSION" ]; then
+              echo "::error::tag ($GITHUB_REF_NAME) and pubspec version ($NAME) disagree."
+              exit 1
+            fi
+          fi
+          if [ -z "$CODE" ] || [ "$CODE" -lt 90 ]; then
+            echo "::error::build number must be at least 90 (versionCode 2090) to be an upgrade over 4.1.1+89."
+            exit 1
+          fi
 
       - name: Fetch PRoot binaries
         run: bash scripts/fetch-proot-binaries.sh
@@ -159,6 +212,30 @@ jobs:
           mkdir -p ../artifacts
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
              "../artifacts/OpenClaw-v${VERSION}-arm64-v8a.apk"
+
+      # 校验实际签名指纹。这是覆盖安装能成立的前提：设备上已装的包与
+      # 新包证书必须一致，否则 Android 会以 INSTALL_FAILED_UPDATE_INCOMPATIBLE
+      # 拒绝安装。签名一变就必须卸载重装，用户数据会丢。
+      #
+      # 只用于会产出 Release 的构建；功能分支不拦。
+      - name: Verify APK signing certificate
+        if: |
+          startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+        run: |
+          APK=$(find artifacts -maxdepth 1 -name '*.apk' | head -1)
+          # 该 APK 只有 v2 签名块，keytool -printcert -jarfile 读不到，用 apksigner。
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" \
+            | grep -m1 'SHA-256 digest' | sed 's/.*digest: *//' | tr -d ': \r' | tr 'A-Z' 'a-z')
+          EXPECTED=$(echo "$EXPECTED_CERT_SHA256" | tr -d ': \r' | tr 'A-Z' 'a-z')
+          echo "APK:      $APK"
+          echo "actual:   $ACTUAL"
+          echo "expected: $EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::APK signing certificate mismatch — this build cannot overwrite an existing install."
+            exit 1
+          fi
+          echo "OK: signing certificate matches the stable release key."
 
       # 产物只有正式包，若这里数出不止一个 APK，说明构建逻辑被改坏了。
       - name: Summarize artifacts
@@ -275,7 +352,14 @@ jobs:
     name: Create GitHub Release
     needs: [build]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    # tag 推送 = 权威发布；main 推送也发，但只在版本号尚未发布时生效，
+    # 这样「提交代码 → CI 构建 → App 内检查更新」可以走通，同时重复推送
+    # 同一个版本不会刷出一堆 Release。
+    if: |
+      github.event_name == 'push' && (
+        startsWith(github.ref, 'refs/tags/v') ||
+        github.ref == 'refs/heads/main'
+      )
 
     permissions:
       contents: write
@@ -307,13 +391,33 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Create Release
-        if: steps.version.outputs.exists == 'false'
+          # 发布说明缺失时不能让 release 步骤整个失败，退化成一段说明文字。
+          if [ -f "release/v${VERSION}/Release.zh.md" ]; then
+            echo "body_path=release/v${VERSION}/Release.zh.md" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::release/v${VERSION}/Release.zh.md is missing, falling back to generated notes."
+            echo "body_path=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create Release (with notes file)
+        if: steps.version.outputs.exists == 'false' && steps.version.outputs.body_path != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: v${{ steps.version.outputs.version }}
-          body_path: release/v${{ steps.version.outputs.version }}/Release.zh.md
+          body_path: ${{ steps.version.outputs.body_path }}
+          make_latest: true
+          files: artifacts/*
+          draft: false
+          prerelease: false
+
+      - name: Create Release (generated notes)
+        if: steps.version.outputs.exists == 'false' && steps.version.outputs.body_path == ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: v${{ steps.version.outputs.version }}
+          generate_release_notes: true
           make_latest: true
           files: artifacts/*
           draft: false

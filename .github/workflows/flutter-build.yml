@@ -7,6 +7,7 @@ on:
       - 'v*'
     paths:
       - 'flutter_app/**'
+      - 'release/**'
       - 'scripts/fetch-proot-binaries.sh'
       - 'scripts/build-apk.sh'
       - '.github/workflows/flutter-build.yml'

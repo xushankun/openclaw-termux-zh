@@ -29,6 +29,32 @@ The version badge in the top-right corner of the dashboard is the update entry p
 
 The update source is pinned to this fork (`AppConstants.githubApiLatestRelease`) rather than upstream, because upstream releases use a different signing key and cannot be installed over these builds. Because upgrades reuse the same certificate, configuration, sessions, and runtime are preserved.
 
+## Data Retention Boundaries
+
+There are four kinds of "update", and each preserves a **different** set of data. Do not generalize from one to another:
+
+| Operation | Data under `/root/.openclaw` | Rest of the rootfs |
+|---|---|---|
+| **Install over an existing build** (same signature, includes in-app updates) | Fully preserved | Fully preserved |
+| **Switch OpenClaw version** (upgrade/downgrade) | The 15 paths below | Untouched |
+| **Re-run setup** (settings entry, rebuilds rootfs) | The 15 paths below | **Lost**, replaced by the new archive |
+| **Import a workspace backup** | **The 15 paths are wiped first**, then extracted | Untouched |
+
+Three things that are easy to get wrong:
+
+- **Re-running setup does not wipe your configuration.** `preserveExistingWorkspace()` copies the 15 paths into the new rootfs, so the "Re-run setup" entry is a safe way to repair a broken environment. Anything outside `.openclaw` does go back to factory state, though — `/root/.ssh`, extra apt packages, and modified `/etc` files will not survive.
+- **Importing a backup replaces, it does not merge.** The 15 paths are deleted before extraction, so directories absent from the backup will also be absent afterwards. Export a current backup first. The good news: the archive passes structure and path-safety validation before anything is deleted, so a malformed backup cannot destroy data.
+- **Version switches are transactional.** The transaction manifest is written to disk before the first destructive move, so an interrupted upgrade is rolled back automatically on the next launch instead of being left half-installed.
+
+<details>
+<summary>The 15 protected paths (one shared definition used by all four code paths)</summary>
+
+`.env`, `openclaw.json`, `data`, `memory`, `skills`, `config`, `extensions`, `agents`, `state`, `devices`, `nodes`, `identity`, `workspace`, `canvas`, `skill-workshop`
+
+</details>
+
+Source of truth: `workspaceBackupRelativePaths` in `BootstrapManager.kt`.
+
 ## What's New In v4.1.2
 
 - **Stable release signing**: CI signs with a fixed release key and verifies the certificate fingerprint after building, so builds can overwrite each other in place and keep all data.

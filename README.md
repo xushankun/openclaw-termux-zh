@@ -47,9 +47,35 @@
 > - **本仓库的 CI 产物是轻量包**：APK 只包含应用本体（约 14 MB），Ubuntu RootFS、Node.js 与 OpenClaw 在首次初始化时联网获取，需要约 1.5 GB 空闲空间。需要在无网环境安装时，按「内置运行时与轻量包」一节自行构建离线包。
 > - v4.1.2 起发布包签名固定，可在 App 内或 `adb install -r` 直接覆盖安装并保留全部数据。
 > - **v4.1.1 及更早的所有 CI 包签名各不相同**（v1.8.5 起 workflow 就带着签名判断恒假的 bug，从未真正用稳定密钥签过），它们之间以及与官方 v3 之间都无法互相覆盖。从这些版本升级是最后一次需要手动处理：先导出备份，再卸载重装。
-> - 导入配置或工作目录备份时，会覆盖当前 `/root/.openclaw` 下的核心数据；恢复前请先确认自己是否需要另做备份。
+> - 导入配置或工作目录备份会**替换**而非合并现有数据，详见「数据保留边界」。
 > - 节点能力中的 `Canvas` 目前仍是未实现状态，README 会展示能力规划，但这项功能现在不能当成已可用能力使用。
 > - 如果要长时间运行 Gateway、做局域网访问或后台保持会话，建议**关闭系统电池优化**，并正确授予存储等必要权限。
+
+## 数据保留边界
+
+「更新」有四种，保留范围**完全不同**，不要互相套用：
+
+| 操作 | `/root/.openclaw` 内数据 | 其余 rootfs |
+|---|---|---|
+| **覆盖安装 APK**（同签名，含 App 内更新） | 全部保留 | 全部保留 |
+| **切换 OpenClaw 版本**（升/降级） | 保留下方 15 项 | 不动 |
+| **重新运行安装**（设置页入口，重建 rootfs） | 保留下方 15 项 | **丢失**，全部来自新归档 |
+| **导入工作目录备份** | **先清空这 15 项，再解压** | 不动 |
+
+三点容易误判的：
+
+- **重装不会清空你的配置**。`preserveExistingWorkspace()` 会把 `.openclaw` 的 15 项复制进新 rootfs，因此「重新运行安装」可以安全地用来修环境。但 `.openclaw` 之外的东西会回到出厂状态——`/root/.ssh`、apt 额外装的包、改过的 `/etc` 都不会留下。
+- **导入备份是替换，不是合并**。解压前会先删掉这 15 项，所以备份里没有的目录，恢复后也不存在；导入前建议先导出一份当前备份。安全性方面有一道保障：压缩包会先通过结构与路径校验，校验不通过则不会删除任何东西。
+- **切换版本是全程有回滚的**。事务清单在第一次破坏性移动之前就落盘，App 或设备中断后会在下次启动自动回滚，不会停在半安装状态。
+
+<details>
+<summary>受保护的 15 项清单（四处逻辑共用同一份定义）</summary>
+
+`.env`、`openclaw.json`、`data`、`memory`、`skills`、`config`、`extensions`、`agents`、`state`、`devices`、`nodes`、`identity`、`workspace`、`canvas`、`skill-workshop`
+
+</details>
+
+代码真源：`BootstrapManager.kt` 的 `workspaceBackupRelativePaths`。
 
 ## v4.1.2 变更
 
@@ -106,7 +132,7 @@
 
 - v3/v4 握手、Token、deviceToken、scope 和服务端重试建议由独立协议层处理；鉴权错误不会触发协议降级，deviceToken 最多重试一次。
 - 启动时区分 `fresh / complete / repairable / upgradeInterrupted / manualRecoveryRequired`；自动修复只重建 wrapper、Bionic Bypass、PRoot compatibility 和 DNS 等运行文件，不删除 RootFS、配置或用户数据。
-- 升级或降级前会显示来源、目标和通道，并创建保护性快照；失败时回滚 package、command 和配置。降级保留 7.x 新增状态，但旧版可能忽略新字段。
+- 升级或降级前会显示来源、目标和通道，并创建保护性快照；失败时回滚 package、command 以及 `.openclaw` 下的 15 项数据（含记忆、技能、会话与节点状态）。降级保留 7.x 新增状态，但旧版可能忽略新字段。
 - 自定义 Provider Base URL 只去除首尾空白，不会自动追加 `/v1`；探测请求需要的 endpoint 仅在发起请求时拼接。
 
 详细设计和验证记录见 [兼容性分析](docs/openclaw-2026.7-compatibility-analysis.zh.md)、[实施计划](docs/openclaw-2026.7-implementation-plan.zh.md) 与 [回归记录](docs/openclaw-2026.7-regression-record.zh.md)。

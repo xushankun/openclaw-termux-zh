@@ -1,5 +1,11 @@
 name: Build OpenClaw Apps
 
+# 触发语义（发版策略）：
+#   任意分支 push / PR  → 跑测试 + 构建，产物只留在 Actions artifact
+#   push v* tag        → 测试通过后构建，并创建 GitHub Release
+#   手动 dispatch      → 同上（分支上就是纯构建，可勾选 side_by_side 出共存包）
+#
+# 也就是说：**打 tag 是唯一的发版开关**，main 上的普通提交不会再自动出包。
 on:
   push:
     branches: ['*']
@@ -19,14 +25,63 @@ on:
       - 'scripts/build-apk.sh'
       - '.github/workflows/flutter-build.yml'
   workflow_dispatch:
+    inputs:
+      side_by_side:
+        description: '构建共存测试包（appIdSuffix=.v4，网关端口 19089，可与正式版同机安装）'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   pull-requests: write
 
 jobs:
+  # 静态检查 + 单元测试。与 build 拆成两个 job 是刻意的：
+  # 测试跑在便宜的小机器上、几分钟结束，测试没过就不用浪费 45 分钟去
+  # 拉 Gradle 和 NDK。build 通过 needs 依赖它，红了后面全部不启动。
+  test:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.7'
+          channel: stable
+          cache: true
+
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+            flutter_app/.dart_tool
+          key: pub-${{ runner.os }}-${{ hashFiles('flutter_app/pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Get Flutter dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+
+      # infos 不算失败（历史代码里还有一批 info 级提示），
+      # 但 warning 和 error 必须清零。
+      - name: Analyze Dart code
+        working-directory: flutter_app
+        run: flutter analyze --no-fatal-infos
+
+      # 发版门禁的核心：测试必须全绿。这里故意不加 continue-on-error。
+      - name: Run unit tests
+        working-directory: flutter_app
+        run: flutter test --reporter expanded
+
   build:
     name: Build APK
+    needs: [test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -111,10 +166,9 @@ jobs:
 
       # 让 App 内「检查更新」能识别到新版本：远端 versionName 必须严格大于
       # 本地 AppConstants.version。同时 Android 要求新包 versionCode >= 旧包，
-      # 否则拒绝覆盖安装。tag 与 main 都会产出 Release，都要校验。
+      # 否则拒绝覆盖安装。只有 tag 会发版，所以这里重点是 tag 与版本号一致；
+      # 分支构建也跑同一套校验，避免把版本号写错的分支合进 main。
       - name: Check version bump
-        if: |
-          startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
         run: |
           PUBSPEC_VERSION=$(grep '^version:' flutter_app/pubspec.yaml | awk '{print $2}')
           CODE=${PUBSPEC_VERSION##*+}
@@ -167,10 +221,7 @@ jobs:
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Analyze Dart code
-        working-directory: flutter_app
-        run: flutter analyze --no-fatal-infos
-        continue-on-error: true
+      # 静态检查与单测已在 test job 跑过，这里不再重复。
 
       # 只产出一个包：正式包（包名 com.junwan666.openclawzh）。
       #
@@ -206,17 +257,32 @@ jobs:
 
       - name: Build ARM64 APK
         working-directory: flutter_app
+        env:
+          SIDE_BY_SIDE: ${{ inputs.side_by_side }}
         run: |
-          if grep -qE '^appIdSuffix=.' android/gradle.properties; then
-            echo "ERROR: appIdSuffix is still enabled, this would build a side-by-side package"
-            grep -n 'appIdSuffix' android/gradle.properties
-            exit 1
-          fi
-          flutter build apk --release --split-per-abi --target-platform android-arm64
           VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+
+          if [ "$SIDE_BY_SIDE" = "true" ]; then
+            # 共存包：包名加 .v4 后缀，安装到独立 data 槽位、网关切到 19089，
+            # 因此可以和手机上正在跑的正式版同时存在，互不干扰。
+            if ! grep -qE '^appIdSuffix=.v4$' android/gradle.properties; then
+              echo "appIdSuffix=.v4" >> android/gradle.properties
+            fi
+            grep -n 'appIdSuffix' android/gradle.properties
+            OUT_NAME="OpenClaw-v${VERSION}-side-by-side-arm64-v8a.apk"
+          else
+            if grep -qE '^appIdSuffix=.' android/gradle.properties; then
+              echo "ERROR: appIdSuffix is still enabled, this would build a side-by-side package"
+              grep -n 'appIdSuffix' android/gradle.properties
+              exit 1
+            fi
+            OUT_NAME="OpenClaw-v${VERSION}-arm64-v8a.apk"
+          fi
+
+          flutter build apk --release --split-per-abi --target-platform android-arm64
           mkdir -p ../artifacts
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-             "../artifacts/OpenClaw-v${VERSION}-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../artifacts/$OUT_NAME"
+          echo "built: ../artifacts/$OUT_NAME"
 
       # 校验实际签名指纹。这是覆盖安装能成立的前提：设备上已装的包与
       # 新包证书必须一致，否则 Android 会以 INSTALL_FAILED_UPDATE_INCOMPATIBLE
@@ -225,11 +291,7 @@ jobs:
       # 只校验真的用稳定密钥签过的包。没配密钥时这里不拦（前面已告警，
       # 且 release job 会因 signed != true 而跳过）。
       - name: Verify APK signing certificate
-        if: |
-          env.HAS_KEYSTORE == 'true' && (
-            startsWith(github.ref, 'refs/tags/v') ||
-            github.ref == 'refs/heads/main'
-          )
+        if: env.HAS_KEYSTORE == 'true'
         run: |
           APK=$(find artifacts -maxdepth 1 -name '*.apk' | head -1)
           # 该 APK 只有 v2 签名块，keytool -printcert -jarfile 读不到，用 apksigner。
@@ -364,21 +426,23 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [build]
+    needs: [test, build]
     runs-on: ubuntu-latest
-    # tag 推送 = 权威发布；main 推送也发，但只在版本号尚未发布时生效，
-    # 这样「提交代码 → CI 构建 → App 内检查更新」可以走通，同时重复推送
-    # 同一个版本不会刷出一堆 Release。
+    # 发版只由 tag 触发。
     #
-    # 关键：没配签名密钥时不发 Release。否则会发布一个签名随机、装不上手机
-    # 的包，比不发更糟。
+    # 历史行为是「push 到 main 也发版」，问题在于任何一次文案或注释改动都会
+    # 立刻推一个 Release 给所有用户 —— 没有人工复核的关口，也绕过了
+    # 「测试全绿才发版」这条要求。现在改成：
+    #   push 到任意分支 / PR → 只跑测试 + 构建，产物留在 Actions artifact
+    #   打 v* tag          → 测试通过后构建，并创建 Release
+    # 也就是说 tag 是唯一的发版开关，打错了删 tag 就能撤回。
+    #
+    # 另外仍需 needs.build.outputs.signed == 'true'：没配签名密钥时不发版，
+    # 否则会发布一个签名随机、装不上手机的包，比不发更糟。
     if: |
       needs.build.outputs.signed == 'true' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      (
-        startsWith(github.ref, 'refs/tags/v') ||
-        github.ref == 'refs/heads/main'
-      )
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/tags/v')
 
     permissions:
       contents: write

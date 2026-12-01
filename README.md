@@ -238,6 +238,61 @@ git@github.com:xushankun/openclaw-termux-zh-secrets.git
 
 > ⚠️ **这个 keystore 一旦丢失就无法再签出可覆盖安装的包**，只能卸载重装并丢数据。它由本机 `~/.android/debug.keystore` 演化而来，重装系统或换机器不会自动重建同一个文件，因此异地备份是必需项，不是可选动作。
 >
+
+## 发版流程
+
+发版由 **tag 唯一触发**。往 `main` 推代码不会再自动出包 —— 那会让任何一次文案改动都变成全量用户更新，而且绕过了测试。
+
+```
+推代码到任意分支 / 提交 PR  →  跑静态检查与单测 → 构建 APK → 只留在 Actions artifact
+打 v* tag 并推送            →  以上全部 + 校验签名 + 创建 GitHub Release
+```
+
+具体步骤：
+
+```bash
+# 1. 版本号三处必须一致，否则 CI 直接失败
+#    flutter_app/pubspec.yaml        version: 4.2.0+91
+#    flutter_app/lib/constants.dart  static const String version = '4.2.0';
+#    tag                              v4.2.0
+
+# 2. 本地先跑一遍，避免把红的分支推上去
+cd flutter_app
+flutter analyze --no-fatal-infos
+flutter test
+
+# 3. 写发布说明（缺失时会退化成自动生成的 notes）
+#    release/v4.2.0/Release.zh.md
+
+# 4. 打 tag 触发发版
+git tag v4.2.0 && git push origin v4.2.0
+```
+
+发版门禁分三层，任一层不过都不会产出 Release：
+
+| 层级 | 检查内容 | 不过的后果 |
+| --- | --- | --- |
+| `test` job | `flutter analyze` + `flutter test` 全绿 | `build` 与 `release` 都不启动 |
+| 版本校验 | pubspec / `AppConstants.version` / tag 三者一致，构建号 ≥ 90 | 构建失败 |
+| 签名校验 | APK 证书 SHA-256 等于 `EXPECTED_CERT_SHA256` | 构建失败，不发布 |
+
+想撤回一次发版，删掉 tag 与对应 Release 即可，main 上的代码不受影响。
+
+### 共存测试包
+
+要在**不干扰手机上正在运行的正式版**的前提下验证新构建，用共存包：
+
+```bash
+gh workflow run flutter-build.yml -f side_by_side=true
+```
+
+产物名为 `OpenClaw-v<版本>-side-by-side-arm64-v8a.apk`，特点：
+
+- 包名 `com.junwan666.openclawzh.v4`，独立 data 目录，与正式版互不可见
+- 网关端口 `19089`（正式版 `18789`），两个实例可同时运行
+- 桌面图标显示为 `OpenClaw v4`
+- 不会进 Release，只在 Actions artifact 里保留 30 天
+
 > 密钥不进公开仓库：公开仓库若含私钥，任何人都能签出同签名 APK 覆盖安装到已装设备，继承其全部 data 目录（含模型密钥、QQ 凭据、会话）。
 
 ## v3.0.1 历史亮点

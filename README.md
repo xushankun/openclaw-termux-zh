@@ -225,19 +225,34 @@
 | `KEY_ALIAS` | 密钥别名 |
 | `KEY_PASSWORD` | 密钥口令 |
 
-**密钥本体与恢复说明备份在私有仓库**：
+**密钥的两条取用路径要分清：**
+
+| 场景 | 密钥从哪来 |
+| --- | --- |
+| CI 构建（运行时来源） | 上面四个 GitHub Secrets。`Setup signing` 步骤把 `KEYSTORE_BASE64` 解码成 `release.jks` 并生成 `key.properties`，**完全不访问私有库** |
+| 本地构建 | 私有仓库的本地克隆（本地没有 secrets）。`scripts/build-apk.sh` 默认读 `~/studyspace/openclaw-signing-repo/openclaw-release.keystore` |
+
+**私有仓库是异地备份与灾难恢复来源，不是 CI 的运行依赖**：
 
 ```
 git@github.com:xushankun/openclaw-termux-zh-secrets.git
 ```
 
-该仓库为 **Private**，内含 `openclaw-release.keystore`、对应的 `.b64` 文本，以及 `README.md`（参数、证书指纹、灾难恢复步骤、CI 接入方式）。
+该仓库为 **Private**，内含 `openclaw-release.keystore`、对应的 `.b64` 文本，以及 `README.md`（参数、证书指纹、灾难恢复步骤、CI 接入方式）。secrets 丢失或换 GitHub 账号时，从这里重建：
 
-- 证书 SHA-256：`67c1659b350347df3743e770754e68171d2daf2d6b0bc9597953aca1aa19efd3`
-- 该校验值在 `.github/workflows/flutter-build.yml` 的 `EXPECTED_CERT_SHA256`，换密钥时必须同步更新。
+```bash
+git clone git@github.com:xushankun/openclaw-termux-zh-secrets.git \
+    ~/studyspace/openclaw-signing-repo
+```
 
-> ⚠️ **这个 keystore 一旦丢失就无法再签出可覆盖安装的包**，只能卸载重装并丢数据。它由本机 `~/.android/debug.keystore` 演化而来，重装系统或换机器不会自动重建同一个文件，因此异地备份是必需项，不是可选动作。
+- 证书 SHA-256 定义在 `signing/expected-cert-sha256.txt`，**只有这一处**：本地脚本与 CI 都读它，换密钥时只改这一个文件。
+- 本地构建在**出包前**校验 keystore 自身的证书指纹、**出包后**用 `apksigner` 校验 APK 的实际签名，任一不符立即失败。用 `OPENCLAW_KEYSTORE` 指向别的文件不会绕过校验。
+- `app/build.gradle` 里的 release 签名不再回退 debug：密钥缺失时构建直接失败，而不会静默产出一个签名随机的包。
+
+> ⚠️ **不要用 `~/.android/debug.keystore` 顶替发布密钥**。它只是当初那把钥匙的来源，重装系统或换机器会被重新生成成一把不同的。
 >
+> 另一个更隐蔽的风险是**密钥悄悄换掉**：`build.gradle` 判断签名可用性只看文件存在与否，一旦 keystore 被删，Android 工具链会自动生成新的一把，构建照常成功但签出的是另一个证书。这正是上面两道指纹校验要拦住的情况。
+
 
 ## 发版流程
 

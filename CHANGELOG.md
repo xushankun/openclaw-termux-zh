@@ -1,5 +1,63 @@
 # Changelog
 
+## v4.1.2 - 修复发布包签名不稳定
+
+**本版让发布包可以覆盖安装已有版本，数据全部保留。**
+
+### 签名固定
+
+此前 CI 每次构建都用 GitHub runner 现场生成的临时 debug keystore 签名，每个包证书都不同，
+设备上已有的安装无法被覆盖，用户只能卸载重装并丢失全部配置。真因是签名判断写在 step 级
+`if` 里：
+
+```yaml
+if: env.KEYSTORE_BASE64 != ''   # step 级 if 读不到该 step 自身的 env 块，恒为假
+```
+
+签名步骤从未执行，Gradle 回落到 runner 临时 keystore。现在开关提到 **job 级 env** 求值，
+签名步骤真正生效，并在构建后校验 APK 实际证书指纹。
+
+实测四代产物证书，问题一目了然：
+
+| 版本 | 证书 SHA-256（前 8 位） |
+| --- | --- |
+| v4.0.0 | `7d06ebeb` |
+| v4.0.4 | `97f0d829` |
+| v4.1.1 | `d4672620` |
+| v4.1.2 | `67c1659b` ← 与设备已装包一致 |
+
+### 自启网关增加配置前置条件
+
+「自动启动网关」开关默认仍是关闭。打开后，还需确认确实配置过内容才会自动启动：
+存在带非空 API Key 的模型提供商，或至少配置了一个消息通道（QQ / 微信 / 飞书）。
+
+判定要点：`ProviderConfigService.hasUsableModelConfig()` 必须判 apiKey 非空白，因为
+`ensureInitialAppConfig()` 会预写一个 apiKey 为空串的 DeepSeek 占位 provider；
+`MessagePlatformConfigService.hasConfiguredChannel()` 读 `platforms` 段，空值被归一化为
+`{'configured': true}` 也算已配置。全新安装或清空配置后，不会启动一个无事可做的网关。
+
+### CI 校验强化
+
+- 发布构建必须使用固定签名密钥，否则 tag 构建失败（不再静默产出装不上的包）
+- 产物证书指纹必须等于 `EXPECTED_CERT_SHA256`，否则失败
+- tag 版本号、`pubspec.yaml`、`AppConstants.version` 三者必须一致
+- 构建号必须大于等于 90
+- 未配签名密钥时不发 Release（避免发布不可安装的包）
+
+### 真机验证
+
+`adb install -r -d` 覆盖安装 v4.1.1 → v4.1.2 实测（黑鲨 PRS-A0 / Android 12）：
+
+| 项目 | 结果 |
+| --- | --- |
+| versionCode | 2089 → 2090 |
+| `firstInstallTime` | 保持不变（证明确为覆盖安装，data 未被清空） |
+| 历史会话 | `transcript facts backfill pass complete: 3/3 sessions completed` |
+| agent 数据库 | `state/agent-admission ... agentId=main` 正常加载 |
+| 模型 / 运行时 | `mimo-v2.6-pro` / `2026.11.11` 均保留 |
+| QQ 机器人 | `[qqbot] gateway READY`，自动重连成功 |
+| 网关 | 冷启动约 209 秒后就绪，`curl` 返回 HTTP 200 |
+
 ## v4.1.1 - v4 正式接替 v3
 
 **包名回到 `com.junwan666.openclawzh`，与 v3 共用同一数据槽位，不再并存发布。**

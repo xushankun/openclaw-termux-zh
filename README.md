@@ -7,8 +7,8 @@
   <p>面向中文用户维护与分发的 OpenClaw Android 独立整合版本</p>
   <p>按需部署 Ubuntu RootFS、Node.js 与 OpenClaw 运行环境，重点优化中文文档、移动端配置体验与 Android 原生集成。</p>
   <p>
-    <img src="https://img.shields.io/badge/Release-v4.0.1-2563EB?style=for-the-badge" alt="Release v4.0.0" />
-    <img src="https://img.shields.io/github/stars/JunWan666/openclaw-termux-zh?style=for-the-badge&logo=github" alt="GitHub stars" />
+    <img src="https://img.shields.io/badge/Release-v4.1.2-2563EB?style=for-the-badge" alt="Release v4.1.2" />
+    <img src="https://img.shields.io/github/stars/xushankun/openclaw-termux-zh?style=for-the-badge&logo=github" alt="GitHub stars" />
     <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
     <img src="https://img.shields.io/badge/License-MIT-111827?style=for-the-badge" alt="License" />
   </p>
@@ -23,6 +23,8 @@
 </div>
 
 > 本仓库为社区维护的中文整合版，主要用于中文用户维护、测试与分发。
+>
+> 本 fork：`xushankun/openclaw-termux-zh`（已脱离 upstream fork，独立发布）。
 >
 > 整合来源：
 > - Android 集成上游：[`mithun50/openclaw-termux`](https://github.com/mithun50/openclaw-termux)
@@ -42,27 +44,47 @@
 
 > [!IMPORTANT]
 > - **本仓库不是 OpenClaw 官方 Android 发布渠道，升级前请自行评估兼容性与风险**。
-> - **本版本不内置运行环境**：APK 只包含应用本体，Ubuntu RootFS、Node.js 与 OpenClaw 在首次初始化时联网获取。首次安装需要可用的网络与约 1.5 GB 空闲空间。
-> - v3.0.0 启用新的长期正式签名，不能覆盖安装 2.x。旧用户必须先导出备份，再卸载旧版、安装新版本并导入备份。
+> - **本仓库的 CI 产物是轻量包**：APK 只包含应用本体（约 14 MB），Ubuntu RootFS、Node.js 与 OpenClaw 在首次初始化时联网获取，需要约 1.5 GB 空闲空间。需要在无网环境安装时，按「内置运行时与轻量包」一节自行构建离线包。
+> - v4.1.2 起发布包签名固定，可在 App 内或 `adb install -r` 直接覆盖安装并保留全部数据。
+> - **v4.1.1 及更早的所有 CI 包签名各不相同**（v1.8.5 起 workflow 就带着签名判断恒假的 bug，从未真正用稳定密钥签过），它们之间以及与官方 v3 之间都无法互相覆盖。从这些版本升级是最后一次需要手动处理：先导出备份，再卸载重装。
 > - 导入配置或工作目录备份时，会覆盖当前 `/root/.openclaw` 下的核心数据；恢复前请先确认自己是否需要另做备份。
 > - 节点能力中的 `Canvas` 目前仍是未实现状态，README 会展示能力规划，但这项功能现在不能当成已可用能力使用。
 > - 如果要长时间运行 Gateway、做局域网访问或后台保持会话，建议**关闭系统电池优化**，并正确授予存储等必要权限。
 
-## v4.0.1 变更
+## v4.1.2 变更
+
+- **发布包签名固定**：CI 使用稳定的发布签名密钥，并在构建后校验证书指纹。产物签名一致，可直接覆盖安装已有版本，配置、会话、模型、qqbot 绑定全部保留。
+- **自启网关增加前置条件**：「自动启动网关」开关仍默认关闭；打开后还需确有可用配置（存在带非空 API Key 的提供商，或已配置一个消息通道）才会自动启动。
+- **CI 校验强化**：tag 版本号、`pubspec.yaml`、`AppConstants.version` 三者必须一致；构建号必须 ≥ 90；证书指纹不符立即失败。
+
+## v4.1.1 变更
+
+- **包名回到正式包**：`com.junwan666.openclawzh`，与 v3 共用数据槽位，不再发布共存包；网关端口回到 `18789`。
+- **内置默认配置**：首次启动合并包内 `assets/defaults/openclaw-default.json`（5 个 provider、主模型 `mimo-v2.6-pro`、节点命令白名单、QQ 机器人凭据）。
+- **修复初始化卡 94%**：网关锁残留导致第二次启动自证归属失败，现每轮启动前先清锁。
+- **健康检查超时 3 分钟 → 5 分钟**：真机冷启动约 154 秒，原余量过窄。
+
+## v4.0.0 变更
 
 - **移除本地模型**：不再包含 llama.cpp 安装、GGUF 模型管理、本地对话页与相关原生服务。
 - **语言收敛为中英双语**，默认简体中文；日语与繁体中文因翻译完整度不足已移除，相关区域回退到简体中文。
-- **轻量化打包**：不再把 300 MB 级运行环境塞进 APK，仓库与安装包体积大幅下降。
-- **运行环境升级**：Node.js `24.22.3`、npm `11.19.1`、OpenClaw `2026.11.11`。
+- **轻量化打包**：不再把 300 MB 级运行环境塞进 APK，安装包从 331 MB 级降到 `13.4 MB`（实测）。
 - **移除遗留 Node CLI**：仓库不再提供 `openclawx` npm 命令，仅保留 Android 应用。
 - **AI 提供商收敛**：新建入口只保留 DeepSeek、小米 MiMo 与自定义 OpenAI 兼容端点；其余预设不再展示，已有配置仍可正常读取。
+
+## v4.0.1 变更
+
+- **版本钉死不再被绕过**：未显式选版本时回退 `pinnedOpenClawVersion`（`2026.11.11`），避免跟随 npm latest 装进有问题的 `2026.11.12`。
+- **修复 `No safe OpenClaw temp root`**：启动前执行 `chmod go-w /` + `chmod 1777 /tmp`，解决 PRoot 虚拟根权限导致网关启动约 10 秒后自杀。
+- **网关「僵尸运行中」**：改为探测健康才保留 `running`，连续 3 次健康失败自动降级 `starting`。
+- **轻量包启动异常**：无 `assets/runtime/` 时不再白抛 `The asset does not exist or has empty data.`。
 - **插件版本固定**：QQ Bot 插件固定 `@tencent-connect/openclaw-qqbot@2.0.4`，微信安装器固定 `@2.1.4`，避免 `@latest` 引入不兼容。
 
 ## 功能亮点
 
 - 一键安装 Android 独立运行环境：Ubuntu RootFS、Node.js、OpenClaw 按需下载与部署，APK 保持精简。
 - 中文首页与安装向导，可直接选择 OpenClaw 版本并完成初始化。
-- 独立的“预构建资源配置”页，可分别填写预构建 RootFS、Ubuntu base RootFS、Node.js 三个资源链接，或分别选择本地压缩包。
+- 安装向导内含“预构建资源配置”引导，进入后是独立页面：可一键填充 GitHub `basic-resource` 默认链接，也可分别填写预构建 RootFS、Ubuntu base RootFS、Node.js 三个资源链接，或分别选择本地压缩包。
 - AI 提供商管理（DeepSeek / 小米 MiMo / 自定义兼容端点）、消息平台接入、可选组件安装、节点能力配置。
 - 网关端口可配置（设置 → 网关），默认 `18789`；同机运行多个实例时各用各的端口。
 - 支持配置文件编辑、对话日志查看、备份导出、备份库切换与工作目录恢复。
@@ -75,8 +97,10 @@
 
 | 通道 | OpenClaw 版本 | 默认行为 | Gateway 协议 | Node.js |
 | --- | --- | --- | --- | --- |
-| 推荐稳定版 | `2026.11.12` | 标记“推荐”；通过 npm 安装 | 兼容 v4 | ARM64 使用 `24.22.3` |
+| 推荐稳定版 | `2026.11.11` | 标记“推荐”；通过 npm 安装 | 兼容 v4 | ARM64 使用 `24.22.3` |
 | 历史版本 | npm 中 `2026.3.13` 及之后的其他版本 | 允许手动选择，不标记 Stable/Experimental；更早版本不再显示 | 依据服务端能力协商 | 安装前按完整 `engines.node` 范围校验 |
+
+> `2026.11.12` 虽为 npm 最新版，但在 PRoot 下会破坏 state 迁移（`doctor --fix` 不收敛、网关在 state 准入上反复自锁），因此安装器钉在 `2026.11.11`。代码中它作为 `knownLatestVersion` 存在，仅供版本提示，不作为默认安装目标。
 
 版本和运行时兼容层还包含以下保护：
 
@@ -152,11 +176,43 @@
 > `KEYSTORE_BASE64` 等签名密钥，构建后还会校验证书指纹，不一致直接失败。
 > 从本版起可以直接覆盖安装，配置、会话、模型、qqbot 绑定全部保留。
 
+### 在 App 内升级
+
+首页右上角的版本号徽章就是更新入口：点击后读取本仓库 GitHub Release 的最新 tag，若有更新则提示并可下载 APK，下载完成后调起系统安装器。设置页也有同样的「检查更新」入口。
+
+更新源固定为本 fork 的 `releases/latest`（`AppConstants.githubApiLatestRelease`），不走上游，避免拿到签名不兼容的官方包。由于采用同签名覆盖安装，升级后配置、会话与环境全部保留。
+
 > **v4.1.1 起 v4 正式接替 v3**：包名回到 `com.junwan666.openclawzh`，与 v3 共用同一数据槽位，装完直接接管原有目录，不再并存发布。桌面标签 `OpenClaw`、网关端口回 `18789`。
 >
-> v4.0.2 起把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 380 MB。
+> v4.0.2 起把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 370 MB（运行时归档 352 MB + 应用本体）。**注意：该离线包仅本地构建时产生，CI 产物是轻量包**，详见下节。
 >
 > 运行时归档本身**不含任何用户配置与密钥**（`/root/.openclaw`、`/root/.ssh` 在打包阶段被排除）。模型与 QQ 机器人凭据来自包内 `assets/defaults/openclaw-default.json`（仅本地构建带真实值；仓库里的 `.example` 是占位串）。
+
+## 发布签名与密钥保管
+
+本仓库的 CI 要求四项签名 secrets，否则 tag 构建直接失败：
+
+| Secret | 值 |
+| --- | --- |
+| `KEYSTORE_BASE64` | keystore 文件的单行 base64 全文 |
+| `KEYSTORE_PASSWORD` | keystore 口令 |
+| `KEY_ALIAS` | 密钥别名 |
+| `KEY_PASSWORD` | 密钥口令 |
+
+**密钥本体与恢复说明备份在私有仓库**：
+
+```
+git@github.com:xushankun/openclaw-termux-zh-secrets.git
+```
+
+该仓库为 **Private**，内含 `openclaw-release.keystore`、对应的 `.b64` 文本，以及 `README.md`（参数、证书指纹、灾难恢复步骤、CI 接入方式）。
+
+- 证书 SHA-256：`67c1659b350347df3743e770754e68171d2daf2d6b0bc9597953aca1aa19efd3`
+- 该校验值在 `.github/workflows/flutter-build.yml` 的 `EXPECTED_CERT_SHA256`，换密钥时必须同步更新。
+
+> ⚠️ **这个 keystore 一旦丢失就无法再签出可覆盖安装的包**，只能卸载重装并丢数据。它由本机 `~/.android/debug.keystore` 演化而来，重装系统或换机器不会自动重建同一个文件，因此异地备份是必需项，不是可选动作。
+>
+> 密钥不进公开仓库：公开仓库若含私钥，任何人都能签出同签名 APK 覆盖安装到已装设备，继承其全部 data 目录（含模型密钥、QQ 凭据、会话）。
 
 ## v3.0.1 历史亮点
 
@@ -167,15 +223,15 @@
 
 ## 下载指南
 
-> APK 仅支持 ARM64。v4.0.2 起内置运行时，首次初始化无需联网。
+> APK 仅支持 ARM64。**CI 发布的是轻量包（约 14 MB）**，首次初始化需联网下载运行时。
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v4.1.1-arm64-v8a.apk` | Android 10+ ARM64 手机和平板 | 约 380 MB | 见 Releases 页面 |
+| `OpenClaw-v4.1.2-arm64-v8a.apk` | Android 10+ ARM64 手机和平板 | 约 14 MB | 见 Releases 页面 |
 
 > v4.1.1 起**只发布正式包**（包名 `com.junwan666.openclawzh`）。它会接管 v3 的数据槽位，因此**无法与 v3 并存**。
 >
-> **签名限制**：本仓库 fork 构建未配置 release 签名，APK 用 debug 签名。若设备上装着官方签名的 v3，因签名不同无法覆盖安装，需先卸载 v3（会清掉应用数据，务必先在 v3 里用备份中心导出），再装 v4.1.1。
+> **签名已固定（v4.1.2 起）**：发布包使用稳定签名，可直接覆盖安装本仓库 v4.1.2 及之后的所有版本，数据保留。若设备上装的是官方签名的 v3 或 v4.1.1 及更早的包（签名各异），因签名不同无法覆盖，需先卸载（会清掉应用数据，务必先导出备份）再安装。
 >
 > 需要与旧版并排调试时，可手动打开 `flutter_app/android/gradle.properties` 里的 `appIdSuffix=.v4` 自行构建共存包；CI 默认断言该开关为空。
 
@@ -183,10 +239,12 @@
 
 ### 方式一：Android APK（推荐）
 
-1. 旧用户先通过备份中心导出重要数据，再卸载旧签名版本。
-2. 安装 ARM64 版本，打开应用并完成初始化（**需要联网**，约 1.5 GB 空闲空间）。
-3. 在完成页点击“进入 OpenClaw”，按需导入旧版备份。
+1. 从 Releases 下载 `OpenClaw-v4.1.2-arm64-v8a.apk`。
+2. 安装并打开应用，完成初始化（**需要联网**，约 1.5 GB 空闲空间）。
+3. 若要沿用旧数据：同签名可直接覆盖安装；签名不一致时先导出备份，再卸载重装并在应用内导入。
 4. 启动 Gateway，点击首页地址打开 Web 控制台。
+
+> 已在用 v4.1.2 及之后的版本时，不必再走下载安装：点首页右上角版本号即可检查更新、下载并覆盖安装。
 
 ### 方式二：源码构建
 
@@ -194,14 +252,29 @@
 （Flutter 3.50+ 要求 Gradle ≥ 9.3.1，本项目尚未迁移，请勿直接升级 Flutter。）
 
 ```bash
-git clone https://github.com/JunWan666/openclaw-termux-zh.git
+git clone https://github.com/xushankun/openclaw-termux-zh.git
 cd openclaw-termux-zh
 bash scripts/fetch-proot-binaries.sh
-python scripts/build_release.py --version 4.0.0 --build-number 83 --non-interactive
+python scripts/build_release.py --version 4.1.2 --build-number 90 --non-interactive
 ```
 
-发布脚本只生成 ARM64 APK；运行环境不在安装包内，由应用首次初始化时下载。
+发布脚本只生成 ARM64 APK。**从仓库 clone 构建得到的是轻量包**：运行环境不在安装包内，由应用首次初始化时下载。
+
 Release 构建开启 R8 混淆与资源压缩，混淆规则位于 `flutter_app/android/app/proguard-rules.pro`。
+
+### 内置运行时与轻量包
+
+同一份代码可以产出两种包，区别只在 `flutter_app/assets/runtime/` 是否有归档：
+
+| | 轻量包（CI 默认） | 离线包（仅本地可构建） |
+| --- | --- | --- |
+| 首启行为 | 联网下载 rootfs + Node.js + OpenClaw | 直接解压包内归档，无需联网 |
+| 体积 | 约 14 MB | 约 370 MB（运行时归档 352 MB + 应用本体） |
+| 归档位置 | 无 | `flutter_app/assets/runtime/openclaw-runtime-*.tar.gz` + `runtime-manifest.json` |
+
+`assets/runtime/` 下的归档被 `.gitignore` 排除，CI 拿不到，因此 CI 产物恒为轻量包；该目录本身靠 `.gitkeep` 保留，因为 `pubspec.yaml` 声明了 `assets/runtime/`，目录不存在会让 `flutter build` 直接失败。
+
+`BundledRuntimeService.hasBundledRuntime()` 会探测 `runtime-manifest.json` 是否存在并自动选择路径，两条路径自洽。要构建离线包，把归档放入该目录后本地执行 `flutter build apk --release`（或 `git add -f` 后推送让 CI 构建）。
 
 #### 与已安装版本共存（测试用）
 
@@ -239,17 +312,7 @@ flutter build apk --release --split-per-abi --target-platform android-arm64
 - [CHANGELOG.md](CHANGELOG.md)
 - [docs/jsonl_format_guide.md](docs/jsonl_format_guide.md)
 - [docs/README_en.md](docs/README_en.md)
-- [release/v3.0.1/Release.zh.md](release/v3.0.1/Release.zh.md)
-
-## Star History
-
-<a href="https://www.star-history.com/?repos=JunWan666%2Fopenclaw-termux-zh&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=JunWan666/openclaw-termux-zh&type=date&theme=dark&legend=top-left&sealed_token=3fhNBkM05BEaiplfXAQqss3WKDVm07YucoWP4Jj7xAMYeoamPxoKKWjHWe1351GtIRlOHuOr_niq9R27sAR5kVqT10ie6fhRs4emcBTEDc3P4U9dDCd79ENAY5xqlB_Svvt8zUy-cNKKHOYn4sDEO0dgvKhyJkEFGonI31o771eyrAHj76hXSl03YvTV" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=JunWan666/openclaw-termux-zh&type=date&legend=top-left&sealed_token=3fhNBkM05BEaiplfXAQqss3WKDVm07YucoWP4Jj7xAMYeoamPxoKKWjHWe1351GtIRlOHuOr_niq9R27sAR5kVqT10ie6fhRs4emcBTEDc3P4U9dDCd79ENAY5xqlB_Svvt8zUy-cNKKHOYn4sDEO0dgvKhyJkEFGonI31o771eyrAHj76hXSl03YvTV" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=JunWan666/openclaw-termux-zh&type=date&legend=top-left&sealed_token=3fhNBkM05BEaiplfXAQqss3WKDVm07YucoWP4Jj7xAMYeoamPxoKKWjHWe1351GtIRlOHuOr_niq9R27sAR5kVqT10ie6fhRs4emcBTEDc3P4U9dDCd79ENAY5xqlB_Svvt8zUy-cNKKHOYn4sDEO0dgvKhyJkEFGonI31o771eyrAHj76hXSl03YvTV" />
- </picture>
-</a>
+- [release/v4.1.2/Release.zh.md](release/v4.1.2/Release.zh.md)
 
 ## 免责声明
 
@@ -268,6 +331,9 @@ cd flutter_app
 flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
 
-`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.1.1+89` → `versionCode 2089`）。
-不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 89`，与 Release 包差 2000，
+`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.1.2+90` → `versionCode 2090`）。
+不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 90`，与 Release 包差 2000，
 安装时会被判定为降级而拒绝覆盖。
+
+本地构建若要产出能覆盖手机的包，还需要用自己的 keystore 签名（`flutter_app/android/key.properties`），
+且证书必须与设备上已装的包一致。fork 的正式发布用的是上文「发布签名与密钥保管」中的稳定密钥。

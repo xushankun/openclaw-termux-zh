@@ -18,6 +18,10 @@ qqbot 绑定全部保留。**
 > 注意：v4.1.1 及更早的发布包签名各不相同，无法与任何版本互相覆盖。如果你当前
 > 装的是旧包，本次为最后一次需要手动处理的升级。
 
+签名密钥本体与恢复说明备份在私有仓库 `git@github.com:xushankun/openclaw-termux-zh-secrets.git`，
+证书 SHA-256 为 `67c1659b350347df3743e770754e68171d2daf2d6b0bc9597953aca1aa19efd3`。
+该密钥一旦丢失将无法再签出可覆盖安装的包，因此异地备份是必需项。
+
 ## 二、自启网关增加配置前置条件
 
 「自动启动网关」开关默认仍是关闭。打开开关后，还需确认确实配置过内容才会自动
@@ -44,3 +48,21 @@ Android 的覆盖安装（同包名 + 同签名）只替换 APK，不清除应�
 - qqbot / weixin / 飞书 的通道绑定与凭据
 - 已安装的 OpenClaw 版本与 RootFS
 - 定时任务
+
+## 五、本版是轻量包
+
+Release 里的 `OpenClaw-v4.1.2-arm64-v8a.apk` 约 14 MB，**不含运行环境**，首次初始化
+需联网下载 Ubuntu RootFS、Node.js 与 OpenClaw，约占 1.5 GB 空间。
+
+`assets/runtime/` 下的运行环境归档（约 352 MB）被 `.gitignore` 排除，CI 拿不到，
+所以 CI 产物恒为轻量包。需要离线安装时在本地放入归档后自行构建，产物约 370 MB。
+`BundledRuntimeService` 会探测 `runtime-manifest.json` 自动选择路径。
+
+已装过环境的设备走覆盖安装，RootFS 与运行时不会重新下载。
+
+## 六、升级方式
+
+任选其一：
+
+1. **App 内升级**：首页右上角点版本号 → 检查到 4.1.2 → 下载 → 系统安装器覆盖安装。
+2. **手动安装**：下载 APK 后 `adb install -r OpenClaw-v4.1.2-arm64-v8a.apk`。

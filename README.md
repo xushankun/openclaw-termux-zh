@@ -142,9 +142,9 @@
 
 ## 当前正式发布版本
 
-- 当前版本：`v4.0.3`（**内置离线运行时**；`versionCode 2086`）
+- 当前版本：`v4.0.4`（**内置离线运行时**；`versionCode 2087`）
 - 上一个正式版本：`v4.0.1`（轻量包，运行时联网下载）
-- 发布说明：[release/v4.0.1/Release.zh.md](release/v4.0.1/Release.zh.md)
+- 发布说明：[release/v4.0.4/Release.zh.md](release/v4.0.4/Release.zh.md)
 - 改动日志：[CHANGELOG.md](CHANGELOG.md)
 
 > v4.0.2 起重新把运行环境打进 APK：Ubuntu 24.04.3 + Node.js `24.22.3` + npm `11.19.1` + OpenClaw `2026.11.11`，安装后无需联网即可初始化。APK 因此从 33.6 MB 增至约 400 MB。
@@ -164,7 +164,7 @@
 
 | 文件 | 适用设备 | 大小 | 下载 |
 | --- | --- | ---: | --- |
-| `OpenClaw-v4.0.3-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 约 400 MB | 见 Releases 页面 |
+| `OpenClaw-v4.0.4-arm64-v8a-side.apk` | Android 10+ ARM64 手机和平板 | 约 400 MB | 见 Releases 页面 |
 
 > v4.0.1 起**只发布共存包**（包名 `com.junwan666.openclawzh.v4`）。安装后与已有的 `com.junwan666.openclawzh`（v3.0.1 等）并存，不会覆盖、不会影响它的数据与网关。
 >
@@ -259,6 +259,6 @@ cd flutter_app
 flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
 
-`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.0.3+86` → `versionCode 2086`）。
+`--split-per-abi` 会让 AGP 给 arm64-v8a 包加 2000 的 ABI 偏移（`4.0.4+87` → `versionCode 2087`）。
 不加这个参数直接 `flutter build apk --release` 得到的是 `versionCode 86`，与 Release 包差 2000，
 安装时会被判定为降级而拒绝覆盖。

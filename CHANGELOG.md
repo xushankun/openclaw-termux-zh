@@ -1,5 +1,32 @@
 # Changelog
 
+## v4.0.4 - 修好 qqbot 插件安装
+
+本版只有一个目的：让 QQ 机器人插件真的能装上。
+
+### 装插件前先清网关锁
+
+真机按界面提示装插件必定失败，报：
+
+```
+cannot verify Gateway ownership from this process at
+/root/.openclaw/tmp/openclaw-0/state.<id>.lock.
+holder 8200 at unknown host, last renewed 485 s ago.
+```
+
+根因双重：初始化收尾的健康检查会启动一次网关并留下 `tmp/openclaw-0/*.lock` 与
+`state_leases` 租约；而 PRoot 的 `/proc` 是隔离的，CLI 无法自证锁归属，于是在网关
+已停的情况下仍持续抛 `GatewayLockNamespaceError`。
+
+`QqbotInstallerScreen` 原先只调 `ensureSafeTempRoot()`，不处理锁。现在安装前先
+`stopGateway()` 再 `clearGatewayLocks()`。清锁后 `openclaw plugins list` 恢复正常
+（`Plugins (48/79 enabled)`）。
+
+### versionCode 文档改回真实值
+
+`--split-per-abi` 会让 AGP 给 arm64-v8a 加 2000 偏移，实际是 `2087` 而非 `87`。
+同时补上「本地构建必须带 `--split-per-abi`」，否则版本号小 2000、安装被判降级。
+
 ## v4.0.3 - 真机实测修复
 
 v4.0.2 装到真机跑一遍后补的两处修复，功能与 v4.0.2 一致。

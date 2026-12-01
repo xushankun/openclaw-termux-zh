@@ -221,10 +221,14 @@ jobs:
       # 新包证书必须一致，否则 Android 会以 INSTALL_FAILED_UPDATE_INCOMPATIBLE
       # 拒绝安装。签名一变就必须卸载重装，用户数据会丢。
       #
-      # 只用于会产出 Release 的构建；功能分支不拦。
+      # 只校验真的用稳定密钥签过的包。没配密钥时这里不拦（前面已告警，
+      # 且 release job 会因 signed != true 而跳过）。
       - name: Verify APK signing certificate
         if: |
-          startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main'
+          env.HAS_KEYSTORE == 'true' && (
+            startsWith(github.ref, 'refs/tags/v') ||
+            github.ref == 'refs/heads/main'
+          )
         run: |
           APK=$(find artifacts -maxdepth 1 -name '*.apk' | head -1)
           # 该 APK 只有 v2 签名块，keytool -printcert -jarfile 读不到，用 apksigner。
